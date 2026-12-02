@@ -668,6 +668,7 @@ export interface WalletTransactionPayload {
   recurringId?: string;
   sendReceipt?: boolean;
   split?: TransactionSplit;
+  idempotencyKey?: string;
 }
 
 /** Result returned while initializing a Messenger connection. */
