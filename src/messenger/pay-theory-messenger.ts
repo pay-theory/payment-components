@@ -696,9 +696,7 @@ class PayTheoryMessenger implements PayTheoryMessengerContract {
         send_receipt: payload.sendReceipt,
         split: payload.split,
         wallet_type: payload.walletType,
-        ...(payload.idempotencyKey !== undefined
-          ? { idempotency_key: payload.idempotencyKey }
-          : {}),
+        idempotency_key: payload.idempotencyKey,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       };
 
