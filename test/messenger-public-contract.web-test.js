@@ -177,6 +177,7 @@ describe('public messenger through real SDK initialization and MessageChannel', 
         fee: 0,
         metadata: { test: true },
         split: [],
+        idempotency_key: undefined,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         payor: undefined,
       });

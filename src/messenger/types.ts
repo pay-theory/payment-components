@@ -41,6 +41,7 @@ export interface WalletTransactionPayloadServer {
   recurring_id?: WalletTransactionPayload['recurringId'];
   send_receipt?: WalletTransactionPayload['sendReceipt'];
   split?: WalletTransactionPayload['split'];
+  idempotency_key?: WalletTransactionPayload['idempotencyKey'];
   timezone: string;
 }
 
