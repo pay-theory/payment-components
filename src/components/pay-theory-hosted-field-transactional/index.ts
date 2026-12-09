@@ -47,7 +47,10 @@ import type {
 } from '../../paytheory-sdk';
 import PayTheoryHostedField from '../pay-theory-hosted-field';
 
+type TokenMessageType = `pt-static:connection_token` | `pt-static:reset_host`;
+
 /** Internal state map, keyed by any hosted field name, before it is reported as a `StateObject`. */
+
 export type FieldStateGroup = Partial<Record<HostedFieldType, FieldState>> & {
   service_fee?: ServiceFeeState;
 };
@@ -107,6 +110,17 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
 
   // Used to track if the socket is connected
   protected _isConnected = false;
+
+  // The token request on its way to the transacting iframe. Every caller that
+  // needs the socket (an action, the fee-calc reconnect, the error handler,
+  // cancel) shares it, so two reconnects never race in the iframe (PRD-1195).
+  protected _tokenRequest: {
+    type: TokenMessageType;
+    promise: Promise<ErrorResponse | HostedFieldReadyResponse>;
+  } | null = null;
+
+  // How long a caller waits for the iframe to answer a token request
+  static TOKEN_REQUEST_TIMEOUT_MS = 30_000;
 
   // List of fields that are a part of this group used to transact for this transactional element
   protected _fieldTypes: ElementTypes[];
@@ -178,9 +192,43 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
     this._transactingType = props.transactingType;
   }
 
-  async sendTokenAsync(
-    type: `pt-static:connection_token` | `pt-static:reset_host`,
-  ): Promise<ErrorResponse | HostedFieldReadyResponse> {
+  // Start a token request, or join the one already on its way.
+  sendTokenOnce(type: TokenMessageType): Promise<ErrorResponse | HostedFieldReadyResponse> {
+    const inFlight = this._tokenRequest;
+    if (inFlight) {
+      // The first connection carries the field list; a reset does not. Send it
+      // once the reset settles rather than dropping it.
+      if (type === 'pt-static:connection_token' && inFlight.type === 'pt-static:reset_host') {
+        return inFlight.promise.then(() => this.sendTokenOnce(type));
+      }
+      return inFlight.promise;
+    }
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<ErrorResponse>(resolve => {
+      timer = setTimeout(
+        () =>
+          resolve(
+            handleTypedError(
+              ErrorType.NO_TOKEN,
+              'Timed out waiting for the hosted field to connect',
+            ),
+          ),
+        PayTheoryHostedFieldTransactional.TOKEN_REQUEST_TIMEOUT_MS,
+      );
+    });
+    const promise: Promise<ErrorResponse | HostedFieldReadyResponse> = Promise.race([
+      this.sendTokenAsync(type),
+      timedOut,
+    ]).finally(() => {
+      clearTimeout(timer);
+      if (this._tokenRequest?.promise === promise) this._tokenRequest = null;
+    });
+    this._tokenRequest = { type, promise };
+    return promise;
+  }
+
+  async sendTokenAsync(type: TokenMessageType): Promise<ErrorResponse | HostedFieldReadyResponse> {
     try {
       const ptToken = this._checkoutContext
         ? await common.fetchCheckoutPtToken(this._checkoutContext, this._session)
@@ -231,11 +279,11 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
   }
 
   async resetToken() {
-    return this.sendTokenAsync(`pt-static:reset_host`);
+    return this.sendTokenOnce(`pt-static:reset_host`);
   }
 
   async sendPtToken() {
-    return this.sendTokenAsync(`pt-static:connection_token`);
+    return this.sendTokenOnce(`pt-static:connection_token`);
   }
 
   handleFeeMessage(message: {
