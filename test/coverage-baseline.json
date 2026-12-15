@@ -1,6 +1,6 @@
 {
   "revision": "c20b7e3c080a286c4557aca753ece9dd1bba94f1",
-  "measurement": "Original source Istanbul, all src/**/*.ts and src/**/*.js; immutable original206-test suite before plan implementation. No source exclusions. Rebased after merging origin/premain (60b8d736): the seven src files premain changed were re-measured with the same #459 test-file set (now including premain test/sdk-bug-fixes.web-test.js; 213 tests) under this configuration; all other file entries are unchanged.",
+  "measurement": "Original source Istanbul, all src/**/*.ts and src/**/*.js; immutable original206-test suite before plan implementation. No source exclusions. Rebased after merging origin/premain (60b8d736): the seven src files premain changed were re-measured with the same #459 test-file set (now including premain test/sdk-bug-fixes.web-test.js; 213 tests) under this configuration; all other file entries are unchanged. PRD-1249 (payment-components #465): pay-theory-hosted-field-transactional/index.ts and field-set/actions.ts re-measured with the same #459 test-file set (213 tests); all other file entries are unchanged.",
   "files": {
     "src/index.ts": {
       "sourceSha256": "a2e49573eacad79c5acaa4e958bf50d411f1760b7b83edae99858c74f5a83544",
@@ -1047,28 +1047,28 @@
       }
     },
     "src/components/pay-theory-hosted-field-transactional/index.ts": {
-      "sourceSha256": "a44e5edf15148795e699166035ddf3d6b7e4aa3ee6f6ef9ec85a11eab6203450",
+      "sourceSha256": "5779b71de0e4f1aad566bd9a1ef01c69a4e82205b09ec2c058c85295007cd3b4",
       "metrics": {
         "lines": {
-          "total": 204,
+          "total": 219,
           "covered": 0,
           "skipped": 0,
           "pct": 0
         },
         "functions": {
-          "total": 53,
+          "total": 58,
           "covered": 0,
           "skipped": 0,
           "pct": 0
         },
         "statements": {
-          "total": 208,
+          "total": 225,
           "covered": 0,
           "skipped": 0,
           "pct": 0
         },
         "branches": {
-          "total": 103,
+          "total": 111,
           "covered": 0,
           "skipped": 0,
           "pct": 0
@@ -1105,13 +1105,13 @@
       }
     },
     "src/field-set/actions.ts": {
-      "sourceSha256": "cad12ff17f279e1b478757cd7ce4059545221cffda4a2e1210e1ca605bab2469",
+      "sourceSha256": "6b00af6ef696eaac983fadfefb62988405f7c2a6e69821081701d47839e125aa",
       "metrics": {
         "lines": {
-          "total": 143,
-          "covered": 134,
+          "total": 148,
+          "covered": 135,
           "skipped": 0,
-          "pct": 93.7
+          "pct": 91.21
         },
         "functions": {
           "total": 10,
@@ -1120,16 +1120,16 @@
           "pct": 80
         },
         "statements": {
-          "total": 152,
-          "covered": 136,
+          "total": 156,
+          "covered": 138,
           "skipped": 0,
-          "pct": 89.47
+          "pct": 88.46
         },
         "branches": {
-          "total": 90,
-          "covered": 71,
+          "total": 96,
+          "covered": 77,
           "skipped": 0,
-          "pct": 78.88
+          "pct": 80.2
         }
       }
     },
@@ -1513,28 +1513,28 @@
   },
   "total": {
     "lines": {
-      "total": 2514,
-      "covered": 1243,
+      "total": 2534,
+      "covered": 1244,
       "skipped": 0,
-      "pct": 49.44
+      "pct": 49.09
     },
     "statements": {
-      "total": 2623,
-      "covered": 1271,
+      "total": 2644,
+      "covered": 1273,
       "skipped": 0,
-      "pct": 48.45
+      "pct": 48.15
     },
     "functions": {
-      "total": 529,
+      "total": 534,
       "covered": 212,
       "skipped": 0,
-      "pct": 40.07
+      "pct": 39.7
     },
     "branches": {
-      "total": 1398,
-      "covered": 520,
+      "total": 1412,
+      "covered": 526,
       "skipped": 0,
-      "pct": 37.19
+      "pct": 37.25
     },
     "branchesTrue": {
       "total": 0,
