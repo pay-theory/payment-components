@@ -1,7 +1,8 @@
 import * as data from './data';
 import { ElementTypes, MERCHANT_FEE, SERVICE_FEE } from './data';
 import { handleError } from './message';
-import {
+import { ResponseMessageTypes } from './sdk-runtime-values';
+import type {
   BillingInfo,
   CashBarcodeObject,
   CashBarcodeResponse,
@@ -11,15 +12,16 @@ import {
   FailedTransactionResponse,
   HealthExpenseType,
   Level3DataSummary,
+  Metadata,
   PayorInfo,
   PaymentMethod,
-  ResponseMessageTypes,
   SuccessfulTransactionResponse,
   TokenizedPaymentMethodObject,
   TokenizedPaymentMethodResponse,
   Transaction,
   TransactProps,
-} from './pay_theory_types';
+  FailedTokenizationResponse,
+} from '../paytheory-sdk';
 
 // Message Types that would come back from the iframe for async messages
 export const CONFIRMATION_STEP = 'pt-static:confirm';
@@ -28,7 +30,6 @@ export const COMPLETE_STEP = 'pt-static:complete';
 export const ERROR_STEP = 'pt-static:error';
 export const FIELDS_READY_STEP = 'pt-static:fields-ready';
 
-/** Backend-facing payment fields produced from the public transaction options. */
 export interface PayTheoryDataObject {
   account_code: string | number;
   billing_info?: BillingInfo;
@@ -61,12 +62,6 @@ export interface ModifiedCheckoutDetails extends CheckoutDetails {
   payorInfo: undefined;
 }
 
-/**
- * Normalizes public camelCase payment options into the backend-facing transaction payload.
- *
- * @param inputParams - Public transaction or hosted-checkout options.
- * @returns A copied input object containing normalized `payTheoryData` fields.
- */
 export const parseInputParams = (
   inputParams: TransactProps | CheckoutDetails,
 ): ModifiedTransactProps | ModifiedCheckoutDetails => {
@@ -103,7 +98,10 @@ export interface FieldsReadyMessage {
   type: typeof FIELDS_READY_STEP;
 }
 
-export interface ErrorMessage {
+export interface ErrorMessage extends Pick<
+  ErrorResponse,
+  'receipt_state' | 'transaction_id' | 'authorization_id'
+> {
   type: typeof ERROR_STEP;
   error: string;
   element: ElementTypes;
@@ -149,7 +147,7 @@ export interface SuccessfulTransactionMessage {
     amount: number;
     service_fee: number;
     state: 'PENDING' | 'SUCCESS';
-    metadata: Record<string | number, string | number | boolean>;
+    metadata: Metadata;
     payor_id: string;
     payment_method_id: string;
   };
@@ -260,6 +258,58 @@ export interface TokenizedPaymentMethodMessageExpanded {
   body: PaymentMethod;
 }
 
+export interface TokenizedPaymentMethodFailureMessage {
+  type: typeof COMPLETE_STEP;
+  paymentType: 'tokenize';
+  expandedResponse: boolean;
+  body: {
+    state: 'FAILURE';
+    status: {
+      result: 'FAILED';
+      reason: {
+        error_code: string;
+        error_text: string;
+      };
+    };
+  };
+}
+
+const isTokenizedPaymentMethodFailureMessage = (
+  message:
+    | TokenizedPaymentMethodMessage
+    | TokenizedPaymentMethodMessageExpanded
+    | TokenizedPaymentMethodFailureMessage,
+): message is TokenizedPaymentMethodFailureMessage =>
+  'state' in message.body && message.body.state === 'FAILURE';
+
+export const parseFailedTokenizeMessage = (
+  message: TokenizedPaymentMethodFailureMessage,
+): FailedTokenizationResponse => {
+  return {
+    type: ResponseMessageTypes.FAILED,
+    body: {
+      failure_code: message.body.status.reason.error_code,
+      failure_text: message.body.status.reason.error_text,
+    },
+  };
+};
+
+function parseErrorMessage(message: ErrorMessage): ErrorResponse {
+  // Observers still receive only the error string. Receipt data belongs to the action result.
+  const result = handleError(message.error);
+  const { receipt_state, transaction_id, authorization_id } = message;
+  if (receipt_state !== 'IN_PROGRESS' && receipt_state !== 'OUTCOME_UNKNOWN') return result;
+
+  // A hosted field can ship independently. Accept only the socket's single public ID.
+  if (transaction_id !== undefined && authorization_id !== undefined) return result;
+  const id = transaction_id ?? authorization_id;
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) return result;
+
+  return transaction_id !== undefined
+    ? { ...result, receipt_state, transaction_id: id }
+    : { ...result, receipt_state, authorization_id: id };
+}
+
 export const parseResponse = (
   message:
     | ConfirmationMessage
@@ -268,6 +318,8 @@ export const parseResponse = (
     | FailedTransactionMessage
     | CashBarcodeMessage
     | TokenizedPaymentMethodMessage
+    | TokenizedPaymentMethodMessageExpanded
+    | TokenizedPaymentMethodFailureMessage
     | ErrorMessage,
 ):
   | ConfirmationResponse
@@ -275,12 +327,21 @@ export const parseResponse = (
   | FailedTransactionResponse
   | CashBarcodeResponse
   | TokenizedPaymentMethodResponse
+  | FailedTokenizationResponse
   | ErrorResponse => {
   switch (message.type) {
     case CONFIRMATION_STEP:
       return parseConfirmationMessage(message);
     case COMPLETE_STEP:
       if (message.paymentType === 'tokenize') {
+        if (isTokenizedPaymentMethodFailureMessage(message)) {
+          if (message.expandedResponse !== true) {
+            return handleError(
+              `SOCKET_ERROR: Token validation failed: ${message.body.status.reason.error_text}`,
+            );
+          }
+          return parseFailedTokenizeMessage(message);
+        }
         return {
           type: ResponseMessageTypes.TOKENIZED,
           body: message.body,
@@ -300,7 +361,7 @@ export const parseResponse = (
         body: message.body,
       };
     case ERROR_STEP:
-      return handleError(message.error);
+      return parseErrorMessage(message);
     default:
       return message;
   }

@@ -2,15 +2,16 @@
 import common from '../common';
 import { handleTypedError } from '../common/message';
 import PayTheoryHostedField from '../components/pay-theory-hosted-field';
-import {
+import { ErrorType, HealthExpenseType, TaxIndicatorType } from '../common/sdk-runtime-values';
+import type {
+  AcceptedPaymentMethod,
   BillingInfo,
+  CallToAction,
   ErrorResponse,
-  ErrorType,
-  HealthExpenseType,
   Level3DataSummary,
   PayorInfo,
-  TaxIndicatorType,
-} from '../common/pay_theory_types';
+  SupportedCountry,
+} from '../paytheory-sdk';
 import {
   ModifiedCheckoutDetails,
   ModifiedTransactProps,
@@ -52,6 +53,29 @@ const checkApiKey = (key: unknown) => {
       'Valid API Key not found. Please provide a valid API Key',
     );
   }
+};
+
+const checkCheckoutContext = (checkoutContext: unknown): ErrorResponse | null => {
+  if (!validate<Record<string, unknown>>(checkoutContext, 'object')) {
+    return handleTypedError(
+      ErrorType.INVALID_PARAM,
+      'Checkout context is required and must be an object',
+    );
+  }
+
+  const ctx = checkoutContext as Record<string, unknown>;
+  const provided = ['invoiceId', 'linkId', 'recurringHash', 'sessionId'].filter(key =>
+    validate<string>(ctx[key], 'string'),
+  );
+
+  if (provided.length !== 1) {
+    return handleTypedError(
+      ErrorType.INVALID_PARAM,
+      'Must provide exactly one of checkoutContext.invoiceId, checkoutContext.linkId, checkoutContext.recurringHash, or checkoutContext.sessionId',
+    );
+  }
+
+  return null;
 };
 
 const validate = <T>(value: unknown, type: string): value is T => {
@@ -96,13 +120,16 @@ const checkAmount = (amount: unknown): ErrorResponse | null => {
   return null;
 };
 
-const supportedCountries = ['USA', 'CAN'];
+const supportedCountries = {
+  USA: 'USA',
+  CAN: 'CAN',
+} as const satisfies { [Country in SupportedCountry]: Country };
 
 const checkCountry = (country: unknown): ErrorResponse | null => {
   if (!validate<string>(country, 'string')) {
     return handleTypedError(ErrorType.INVALID_PARAM, 'Country is required and must be a string');
   }
-  if (!supportedCountries.includes(country)) {
+  if (!Object.values(supportedCountries).includes(country as SupportedCountry)) {
     return handleTypedError(
       ErrorType.INVALID_PARAM,
       `You must pass in a supported country. Contact Pay Theory for more information.`,
@@ -113,13 +140,28 @@ const checkCountry = (country: unknown): ErrorResponse | null => {
 
 const checkInitialParams = (
   key: unknown,
+  checkoutContext: unknown,
   mode: unknown,
   metadata: unknown,
   styles: unknown,
   amount: unknown,
   country: unknown,
 ): ErrorResponse | null => {
-  let result = checkApiKey(key);
+  const hasApiKey = validate<string>(key, 'string');
+  const hasCheckoutContext = validate<Record<string, unknown>>(checkoutContext, 'object');
+
+  if (hasApiKey && hasCheckoutContext) {
+    return handleTypedError(
+      ErrorType.INVALID_PARAM,
+      'Provide either apiKey or checkoutContext (not both).',
+    );
+  }
+
+  if (!hasApiKey && !hasCheckoutContext) {
+    return handleTypedError(ErrorType.INVALID_PARAM, 'Provide either apiKey or checkoutContext.');
+  }
+
+  let result = hasCheckoutContext ? checkCheckoutContext(checkoutContext) : checkApiKey(key);
   if (result) return result;
   if (mode) result = checkFeeMode(mode);
   if (result) return result;
@@ -284,23 +326,7 @@ const validatePhone = (phone: string) => {
   return stripped.length >= 5 && stripped.length <= 15;
 };
 
-interface payorInfo {
-  same_as_billing?: boolean;
-  email?: string;
-  phone?: string;
-  first_name?: string;
-  last_name?: string;
-  personal_address?: {
-    line1?: string;
-    line2?: string;
-    city?: string;
-    region?: string;
-    postal_code?: string;
-    country?: string;
-  };
-}
-
-const isValidPayorInfo = (payorInfo: payorInfo): ErrorResponse | null => {
+const isValidPayorInfo = (payorInfo: PayorInfo): ErrorResponse | null => {
   if (!validate(payorInfo, 'object')) {
     return handleTypedError(ErrorType.INVALID_PARAM, 'payor_info is not an object');
   }
@@ -498,53 +524,68 @@ const isValidL3DataSummary = (l3DataSummary: unknown): ErrorResponse | null => {
   }
 
   if (l3DataSummary.tax_amt && !validate(l3DataSummary.tax_amt, 'number')) {
-    return handleTypedError(ErrorType.INVALID_PARAM, 'l3DataSummary.tax_amt must be a number');
+    return handleTypedError(ErrorType.INVALID_PARAM, 'level3DataSummary.tax_amt must be a number');
   }
   if (l3DataSummary.frght_amt && !validate(l3DataSummary.frght_amt, 'number')) {
-    return handleTypedError(ErrorType.INVALID_PARAM, 'l3DataSummary.freight_amt must be a number');
+    return handleTypedError(
+      ErrorType.INVALID_PARAM,
+      'level3DataSummary.frght_amt must be a number',
+    );
   }
   if (l3DataSummary.duty_amt && !validate(l3DataSummary.duty_amt, 'number')) {
-    return handleTypedError(ErrorType.INVALID_PARAM, 'l3DataSummary.duty_amt must be a number');
+    return handleTypedError(ErrorType.INVALID_PARAM, 'level3DataSummary.duty_amt must be a number');
   }
   if (l3DataSummary.discnt_amt && !validate(l3DataSummary.discnt_amt, 'number')) {
-    return handleTypedError(ErrorType.INVALID_PARAM, 'l3DataSummary.discount_amt must be a number');
+    return handleTypedError(
+      ErrorType.INVALID_PARAM,
+      'level3DataSummary.discnt_amt must be a number',
+    );
   }
   if (l3DataSummary.purch_idfr && !validate(l3DataSummary.purch_idfr, 'string')) {
     return handleTypedError(
       ErrorType.INVALID_PARAM,
-      'l3DataSummary.ship_from_zip must be a string',
+      'level3DataSummary.purch_idfr must be a string',
     );
   }
   if (l3DataSummary.order_num && !validate(l3DataSummary.order_num, 'string')) {
-    return handleTypedError(ErrorType.INVALID_PARAM, 'l3DataSummary.order_num must be a string');
+    return handleTypedError(
+      ErrorType.INVALID_PARAM,
+      'level3DataSummary.order_num must be a string',
+    );
   }
   if (l3DataSummary.dest_postal_code && !validate(l3DataSummary.dest_postal_code, 'string')) {
     return handleTypedError(
       ErrorType.INVALID_PARAM,
-      'l3DataSummary.dest_postal_code must be a string',
+      'level3DataSummary.dest_postal_code must be a string',
     );
   }
   if (l3DataSummary.prod_desc) {
     if (!validate(l3DataSummary.prod_desc, 'object')) {
-      return handleTypedError(ErrorType.INVALID_PARAM, 'l3DataSummary.prod_desc must be an array');
+      return handleTypedError(
+        ErrorType.INVALID_PARAM,
+        'level3DataSummary.prod_desc must be an array',
+      );
     }
     for (const value of l3DataSummary.prod_desc) {
       if (!validate(value, 'string')) {
         return handleTypedError(
           ErrorType.INVALID_PARAM,
-          'l3DataSummary.prod_desc must be an array of strings',
+          'level3DataSummary.prod_desc must be an array of strings',
         );
       }
     }
   }
   if (l3DataSummary.tax_ind) {
     if (!validate(l3DataSummary.tax_ind, 'string')) {
-      return handleTypedError(ErrorType.INVALID_PARAM, 'l3DataSummary.tax_ind must be a string');
+      return handleTypedError(
+        ErrorType.INVALID_PARAM,
+        'level3DataSummary.tax_ind must be a string',
+      );
     }
     if (!Object.values(TaxIndicatorType).includes(l3DataSummary.tax_ind)) {
       return handleTypedError(
         ErrorType.INVALID_PARAM,
-        'l3DataSummary.tax_ind must be one of the following: ' +
+        'level3DataSummary.tax_ind must be one of the following: ' +
           Object.values(TaxIndicatorType).join(', '),
       );
     }
@@ -569,8 +610,8 @@ const isValidHealthExpenseType = (healthExpenseType: unknown): ErrorResponse | n
 };
 
 const validateHostedCheckoutParams = (
-  callToAction: string,
-  acceptedPaymentMethods: string,
+  callToAction: CallToAction | undefined,
+  acceptedPaymentMethods: AcceptedPaymentMethod | undefined,
   paymentName: unknown,
 ): ErrorResponse | null => {
   if (callToAction && !common.CTA_TYPES.includes(callToAction)) {

@@ -23,6 +23,7 @@ import {
   FailedTransactionMessage,
   PayTheoryDataObject,
   SuccessfulTransactionMessage,
+  TokenizedPaymentMethodFailureMessage,
   TokenizedPaymentMethodMessage,
 } from '../../common/format';
 import {
@@ -31,43 +32,48 @@ import {
   postMessageToHostedField,
   sendAsyncPostMessage,
 } from '../../common/message';
-import {
-  BillingInfo,
+import { ErrorType, ResponseMessageTypes } from '../../common/sdk-runtime-values';
+import type {
+  CheckoutContextQuery,
   ErrorResponse,
-  ErrorType,
   FieldState,
-  PayorInfo,
-  ResponseMessageTypes,
-  StateObject,
-} from '../../common/pay_theory_types';
+  HostedFieldType,
+  Metadata,
+  PaymentFeeMode,
+  ServiceFeeState,
+  SupportedCountry,
+  TokenizeProps,
+  TransactProps,
+} from '../../paytheory-sdk';
 import PayTheoryHostedField from '../pay-theory-hosted-field';
 
+type TokenMessageType = `pt-static:connection_token` | `pt-static:reset_host`;
+
+/** Internal state map, keyed by any hosted field name, before it is reported as a `StateObject`. */
+
+export type FieldStateGroup = Partial<Record<HostedFieldType, FieldState>> & {
+  service_fee?: ServiceFeeState;
+};
+
+/** Internal field-state message enriched with its source element and connection status. */
 export interface IncomingFieldState extends FieldState {
   element?: ElementTypes;
   isConnected?: boolean;
 }
 
+/** Internal hosted-field transaction payload derived from the canonical public transaction input. */
 export interface TransactDataObject {
-  amount: number;
-  payorInfo: PayorInfo;
+  amount: TransactProps['amount'];
+  payorInfo: NonNullable<TransactProps['payorInfo']>;
   payTheoryData: PayTheoryDataObject;
-  metadata?: Record<string | number, string | number | boolean>;
-  fee_mode?: typeof common.MERCHANT_FEE | typeof common.SERVICE_FEE;
-  confirmation?: boolean;
-}
-
-export interface TokenizeDataObject {
-  payorInfo?: PayorInfo;
-  metadata?: Record<string | number, string | number | boolean>;
-  payorId?: string;
-  billingInfo?: BillingInfo;
-  skipValidation?: boolean;
-  expandedResponse?: boolean;
+  metadata?: Metadata;
+  fee_mode?: PaymentFeeMode;
+  confirmation?: TransactProps['confirmation'];
 }
 
 interface ConstructorProps {
   transactingIFrameId: typeof CARD_IFRAME | typeof BANK_IFRAME | typeof CASH_IFRAME;
-  stateGroup: Partial<StateObject>;
+  stateGroup: FieldStateGroup;
   transactingType: TransactingType;
 }
 
@@ -76,7 +82,7 @@ interface ConnectedMessage {
   element: ElementTypes;
 }
 
-interface ReadyResponse {
+interface HostedFieldReadyResponse {
   type: 'READY';
   element: ElementTypes;
 }
@@ -85,10 +91,11 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
   // Used to fetch the pt-token attribute to initialize the hosted field
   protected _apiKey: string | undefined;
   protected _challengeOptions: object | undefined;
+  protected _checkoutContext: CheckoutContextQuery | undefined;
   protected _session: string | undefined;
 
   // Used to track the metadata that is passed in for a session
-  protected _metadata: Record<string | number, string | number | boolean> | undefined;
+  protected _metadata: Metadata | undefined;
 
   // Used to track if the transact or tokenize function has been called, and we are awaiting a response
   protected _initialized = false;
@@ -104,6 +111,17 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
   // Used to track if the socket is connected
   protected _isConnected = false;
 
+  // The token request on its way to the transacting iframe. Every caller that
+  // needs the socket (an action, the fee-calc reconnect, the error handler,
+  // cancel) shares it, so two reconnects never race in the iframe (PRD-1195).
+  protected _tokenRequest: {
+    type: TokenMessageType;
+    promise: Promise<ErrorResponse | HostedFieldReadyResponse>;
+  } | null = null;
+
+  // How long a caller waits for the iframe to answer a token request
+  static TOKEN_REQUEST_TIMEOUT_MS = 30_000;
+
   // List of fields that are a part of this group used to transact for this transactional element
   protected _fieldTypes: ElementTypes[];
 
@@ -111,7 +129,7 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
   protected _processedElements: Partial<ElementTypes[]> = [];
 
   // Used to track the state of the elements that are being used for the transaction of this transactional element
-  protected _stateGroup: Partial<StateObject>;
+  protected _stateGroup: FieldStateGroup;
 
   // Used to track the error message for the element
   protected _error: string | undefined;
@@ -131,7 +149,7 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
   protected _removeFeeCalcReconnect: (() => void) | undefined;
 
   // Used for backwards compatibility with feeMode
-  protected _feeMode: typeof common.SERVICE_FEE | typeof common.MERCHANT_FEE | undefined;
+  protected _feeMode: PaymentFeeMode | undefined;
 
   protected _fee: number | undefined;
 
@@ -144,18 +162,22 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
       | CashBarcodeMessage
       | ErrorMessage
     >;
-    this.resetToken = this.resetToken.bind(this) as () => Promise<ErrorResponse | ReadyResponse>;
+    this.resetToken = this.resetToken.bind(this) as () => Promise<
+      ErrorResponse | HostedFieldReadyResponse
+    >;
     this.capture = this.capture.bind(this) as () => Promise<
       FailedTransactionMessage | ErrorMessage
     >;
     this.cancel = this.cancel.bind(this) as () => Promise<true | ErrorResponse>;
     this.tokenize = this.tokenize.bind(this) as () => Promise<
-      TokenizedPaymentMethodMessage | ErrorMessage
+      TokenizedPaymentMethodMessage | TokenizedPaymentMethodFailureMessage | ErrorMessage
     >;
     this.sendValidMessage = this.sendValidMessage.bind(this) as () => void;
     this.sendStateMessage = this.sendStateMessage.bind(this) as () => void;
     this.sendValidMessage = this.sendValidMessage.bind(this) as () => void;
-    this.sendPtToken = this.sendPtToken.bind(this) as () => Promise<ReadyResponse | ErrorResponse>;
+    this.sendPtToken = this.sendPtToken.bind(this) as () => Promise<
+      HostedFieldReadyResponse | ErrorResponse
+    >;
     this.handleFeeMessage = this.handleFeeMessage.bind(this) as (message: {
       type: string;
       body: { fee: number; payment_type: string };
@@ -170,16 +192,51 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
     this._transactingType = props.transactingType;
   }
 
-  async sendTokenAsync(
-    type: `pt-static:connection_token` | `pt-static:reset_host`,
-  ): Promise<ErrorResponse | ReadyResponse> {
+  // Start a token request, or join the one already on its way.
+  sendTokenOnce(type: TokenMessageType): Promise<ErrorResponse | HostedFieldReadyResponse> {
+    const inFlight = this._tokenRequest;
+    if (inFlight) {
+      // The first connection carries the field list; a reset does not. Send it
+      // once the reset settles rather than dropping it.
+      if (type === 'pt-static:connection_token' && inFlight.type === 'pt-static:reset_host') {
+        return inFlight.promise.then(() => this.sendTokenOnce(type));
+      }
+      return inFlight.promise;
+    }
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<ErrorResponse>(resolve => {
+      timer = setTimeout(
+        () =>
+          resolve(
+            handleTypedError(
+              ErrorType.NO_TOKEN,
+              'Timed out waiting for the hosted field to connect',
+            ),
+          ),
+        PayTheoryHostedFieldTransactional.TOKEN_REQUEST_TIMEOUT_MS,
+      );
+    });
+    const promise: Promise<ErrorResponse | HostedFieldReadyResponse> = Promise.race([
+      this.sendTokenAsync(type),
+      timedOut,
+    ]).finally(() => {
+      clearTimeout(timer);
+      if (this._tokenRequest?.promise === promise) this._tokenRequest = null;
+    });
+    this._tokenRequest = { type, promise };
+    return promise;
+  }
+
+  async sendTokenAsync(type: TokenMessageType): Promise<ErrorResponse | HostedFieldReadyResponse> {
     try {
-      const ptToken = await common.fetchPtToken(this._apiKey ?? '', this._session);
+      const ptToken = this._checkoutContext
+        ? await common.fetchCheckoutPtToken(this._checkoutContext, this._session)
+        : await common.fetchPtToken(this._apiKey ?? '', this._session);
       if (ptToken) {
         this._challengeOptions = ptToken.challengeOptions;
         const transactingIFrame = document.getElementById(this._transactingIFrameId) as
-          | HTMLIFrameElement
-          | undefined;
+          HTMLIFrameElement | undefined;
         if (transactingIFrame) {
           const message: AsyncMessage = {
             type: type,
@@ -222,11 +279,11 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
   }
 
   async resetToken() {
-    return this.sendTokenAsync(`pt-static:reset_host`);
+    return this.sendTokenOnce(`pt-static:reset_host`);
   }
 
   async sendPtToken() {
-    return this.sendTokenAsync(`pt-static:connection_token`);
+    return this.sendTokenOnce(`pt-static:connection_token`);
   }
 
   handleFeeMessage(message: {
@@ -334,8 +391,7 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
 
   async cancel(): Promise<true | ErrorResponse> {
     const transactingIFrame = document.getElementById(this._transactingIFrameId) as
-      | HTMLIFrameElement
-      | undefined;
+      HTMLIFrameElement | undefined;
     if (transactingIFrame) {
       transactingIFrame.contentWindow.postMessage(
         {
@@ -360,9 +416,9 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
   }
 
   async tokenize(
-    data: TokenizeDataObject,
+    data: TokenizeProps,
     element: PayTheoryHostedFieldTransactional,
-  ): Promise<TokenizedPaymentMethodMessage | ErrorMessage> {
+  ): Promise<TokenizedPaymentMethodMessage | TokenizedPaymentMethodFailureMessage | ErrorMessage> {
     this._isTransactingElement = true;
     this._initialized = true;
     const response = await common.sendTransactingMessage(element, data.billingInfo);
@@ -378,15 +434,14 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
     const transactingIFrame = document.getElementById(
       this._transactingIFrameId,
     ) as HTMLIFrameElement;
-    return sendAsyncPostMessage<TokenizedPaymentMethodMessage | ErrorMessage>(
-      message,
-      transactingIFrame,
-    );
+    return sendAsyncPostMessage<
+      TokenizedPaymentMethodMessage | TokenizedPaymentMethodFailureMessage | ErrorMessage
+    >(message, transactingIFrame);
   }
 
   sendStateMessage() {
     // Make a copy of the state group
-    const newState: Partial<StateObject> = {
+    const newState: FieldStateGroup = {
       ...this._stateGroup,
       service_fee: {
         amount: this._amount,
@@ -511,11 +566,15 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
     this._apiKey = value;
   }
 
+  set checkoutContext(value: CheckoutContextQuery | undefined) {
+    this._checkoutContext = value;
+  }
+
   set readyPort(value: MessagePort) {
     this._readyPort = value;
   }
 
-  set metadata(value: Record<string | number, string | number | boolean> | undefined) {
+  set metadata(value: Metadata | undefined) {
     this._metadata = value;
   }
 
@@ -613,7 +672,7 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
     this._removeEventListeners = value;
   }
 
-  set feeMode(value: typeof common.SERVICE_FEE | typeof common.MERCHANT_FEE | undefined) {
+  set feeMode(value: PaymentFeeMode | undefined) {
     this._feeMode = value;
   }
 
@@ -666,7 +725,7 @@ class PayTheoryHostedFieldTransactional extends PayTheoryHostedField {
     this._session = value;
   }
 
-  set country(value: string) {
+  set country(value: SupportedCountry) {
     this._country = value;
     // When the country is set we should also set the required fields for the element
     switch (this._transactingIFrameId) {

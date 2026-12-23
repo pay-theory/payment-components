@@ -3,20 +3,19 @@ import { MERCHANT_FEE, transactingWebComponentIds } from '../common/data';
 import { findTransactingElement } from '../common/dom';
 import { localizeCashBarcodeUrl, ModifiedTransactProps, parseResponse } from '../common/format';
 import { sendObserverMessage } from '../common/message';
-import {
+import { ErrorType, ResponseMessageTypes } from '../common/sdk-runtime-values';
+import type {
   CashBarcodeResponse,
   ConfirmationResponse,
   ErrorResponse,
-  ErrorType,
   FailedTransactionResponse,
-  ResponseMessageTypes,
+  FailedTokenizationResponse,
   SuccessfulTransactionResponse,
   TokenizedPaymentMethodResponse,
   TokenizeProps,
   TransactProps,
-} from '../common/pay_theory_types';
+} from '../paytheory-sdk';
 import PayTheoryHostedFieldTransactional, {
-  TokenizeDataObject,
   TransactDataObject,
 } from '../components/pay-theory-hosted-field-transactional';
 import * as valid from './validation';
@@ -27,6 +26,7 @@ const updateElementFromAction = (
     | ConfirmationResponse
     | SuccessfulTransactionResponse
     | FailedTransactionResponse
+    | FailedTokenizationResponse
     | CashBarcodeResponse
     | TokenizedPaymentMethodResponse,
   iframe: PayTheoryHostedFieldTransactional,
@@ -41,15 +41,20 @@ const updateElementFromAction = (
   }
 };
 
+// Before an action, make sure the hosted field's socket is connected. resetToken()
+// joins a reconnect already on its way (the fee calculation may have started one),
+// and one retry covers a reconnect that lost to another request. This runs before
+// any payment message is sent, so a retry can never send a payment twice.
 const reconnectIfDisconnected = async (
   iframe: PayTheoryHostedFieldTransactional,
 ): Promise<ErrorResponse | null> => {
-  if (!iframe.connected) {
-    const result = await iframe.resetToken();
-    if (result.type === ResponseMessageTypes.ERROR) {
-      return common.handleTypedError(ErrorType.SOCKET_ERROR, result.error);
-    }
-    return null;
+  if (iframe.connected) return null;
+  let result = await iframe.resetToken();
+  if (result.type === ResponseMessageTypes.ERROR && !iframe.connected) {
+    result = await iframe.resetToken();
+  }
+  if (result.type === ResponseMessageTypes.ERROR && !iframe.connected) {
+    return common.handleTypedError(ErrorType.SOCKET_ERROR, result.error);
   }
   return null;
 };
@@ -92,7 +97,6 @@ export const transact = async (
   | FailedTransactionResponse
   | CashBarcodeResponse
 > => {
-  console.log('props', props);
   const transactingElement = findTransactingElement();
   if (transactingElement) {
     // Run field check and return error if one is found before proceeding
@@ -101,7 +105,11 @@ export const transact = async (
       return checkResult;
     } else {
       const reconnectError = await reconnectIfDisconnected(transactingElement);
-      if (reconnectError) return reconnectError;
+      if (reconnectError) {
+        // Nothing was sent: let the merchant try again
+        transactingElement.initialized = false;
+        return reconnectError;
+      }
       // Setting to true so that the transact function can't be called again until the transaction is complete
       transactingElement.initialized = true;
       const newProps = common.parseInputParams(props) as ModifiedTransactProps;
@@ -131,7 +139,6 @@ export const transact = async (
           confirmation,
         };
         const response = await transactingElement.transact(data, transactingElement);
-        console.log('Transact Response', response);
         let parsedResponse = parseResponse(response) as
           | ErrorResponse
           | ConfirmationResponse
@@ -170,9 +177,7 @@ export const confirm = async (): Promise<
     try {
       const response = await transactingElement.capture();
       const parsedResult = parseResponse(response) as
-        | ErrorResponse
-        | SuccessfulTransactionResponse
-        | FailedTransactionResponse;
+        ErrorResponse | SuccessfulTransactionResponse | FailedTransactionResponse;
       updateElementFromAction(parsedResult, transactingElement);
       sendObserverMessage(parsedResult, true);
       return parsedResult;
@@ -208,7 +213,7 @@ export const cancel = async (): Promise<true | ErrorResponse> => {
 
 export const tokenizePaymentMethod = async (
   props: TokenizeProps,
-): Promise<TokenizedPaymentMethodResponse | ErrorResponse> => {
+): Promise<TokenizedPaymentMethodResponse | FailedTokenizationResponse | ErrorResponse> => {
   const transactingElement = findTransactingElement();
   if (transactingElement) {
     // Run field check and return error if one is found before proceeding
@@ -217,7 +222,11 @@ export const tokenizePaymentMethod = async (
       return checkResult;
     } else {
       const reconnectError = await reconnectIfDisconnected(transactingElement);
-      if (reconnectError) return reconnectError;
+      if (reconnectError) {
+        // Nothing was sent: let the merchant try again
+        transactingElement.initialized = false;
+        return reconnectError;
+      }
       transactingElement.initialized = true;
       const {
         payorInfo = {},
@@ -241,7 +250,7 @@ export const tokenizePaymentMethod = async (
       if (error) return error;
       const formattedPayor = valid.formatPayorObject(payorInfo);
       try {
-        const data: TokenizeDataObject = {
+        const data: TokenizeProps = {
           payorInfo: formattedPayor,
           metadata,
           payorId,
@@ -250,7 +259,7 @@ export const tokenizePaymentMethod = async (
           expandedResponse,
         };
         const result = await transactingElement.tokenize(data, transactingElement);
-        console.log('Tokenize Response', result);
+        //console.log('Tokenize Response', result);
         const parsedResult = parseResponse(result);
         updateElementFromAction(parsedResult, transactingElement);
         // If the tokenization was successful but the validation was skipped, reset the fields
@@ -267,7 +276,8 @@ export const tokenizePaymentMethod = async (
           }
         }
         sendObserverMessage(parsedResult);
-        return parsedResult as TokenizedPaymentMethodResponse | ErrorResponse;
+        return parsedResult as
+          TokenizedPaymentMethodResponse | FailedTokenizationResponse | ErrorResponse;
       } catch (e: unknown) {
         if (e instanceof Error) {
           return common.handleError(e.message);
