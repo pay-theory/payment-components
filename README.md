@@ -49,6 +49,38 @@ import type { TransactProps, TransactResult } from './types/paytheory-sdk';
 SDK implementation modules also import partner-facing types from this canonical contract. Types
 used only for internal transport or state remain next to their implementations.
 
+## Handling an unresolved payment
+
+When you supply an `idempotencyKey` and the payment outcome is still uncertain,
+`transact()` or `confirm()` can return an `ERROR` with optional receipt details.
+`IN_PROGRESS` means the original request is still running. `OUTCOME_UNKNOWN`
+means the payment may have completed but its result could not be confirmed.
+Neither state indicates a decline.
+
+```typescript
+// Use the key already saved for this payment attempt.
+const result = await window.paytheory.transact({ amount: 2500, idempotencyKey });
+if (result.type === 'ERROR') {
+  if (result.receipt_state === 'IN_PROGRESS') {
+    showProcessing(result.transaction_id);
+  } else if (result.receipt_state === 'OUTCOME_UNKNOWN') {
+    showUnconfirmed(result.transaction_id);
+  } else {
+    showError(result.error);
+  }
+}
+```
+
+The example uses your application's display functions. Keep the original
+`transaction_id` for support. An authorization receipt can supply
+`authorization_id` instead. Check the original outcome before starting a new
+payment. If you retry the same payment, reuse the same key and payment details.
+The SDK never automatically resubmits the payment.
+
+Older hosted fields and ordinary errors omit receipt details. Continue handling
+the existing `error` string when they are absent. The `errorObserver` callback
+continues to receive that string alone.
+
 ## License
 
 MIT © [pay theory](https://github.com/pay-theory)

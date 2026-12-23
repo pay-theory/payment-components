@@ -152,6 +152,12 @@ export interface TokenizedPaymentMethodObject {
 export interface ErrorResponse {
   type: 'ERROR';
   error: string;
+  /** A keyed payment is unresolved. Keep the original idempotency key for any retry. */
+  receipt_state?: 'IN_PROGRESS' | 'OUTCOME_UNKNOWN';
+  /** Original sale ID, when supplied with an unresolved sale receipt. */
+  transaction_id?: string;
+  /** Original authorization ID, when supplied instead of a sale ID. */
+  authorization_id?: string;
 }
 
 /** Response returned after hosted payment fields are ready. */

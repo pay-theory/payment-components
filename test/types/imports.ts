@@ -1,5 +1,6 @@
 import type {
   CallToAction,
+  ErrorResponse,
   PayTheoryPaymentFieldsInput,
   PayTheoryQRInput,
   PayTheorySDK,
@@ -39,6 +40,14 @@ const consumeSdk = async () => {
   if (result.type === 'SUCCESS') {
     result.body.payment_method_id;
   }
+
+  const legacyError: ErrorResponse = { type: 'ERROR', error: 'socket unavailable' };
+  if (result.type === 'ERROR') {
+    const state: 'IN_PROGRESS' | 'OUTCOME_UNKNOWN' | undefined = result.receipt_state;
+    const originalId: string | undefined = result.transaction_id ?? result.authorization_id;
+    void [legacyError, state, originalId];
+  }
+  sdk.errorObserver((error: string) => error.toUpperCase());
 
   const tokenized: TokenizeResult = await sdk.tokenizePaymentMethod({ expandedResponse: true });
   if (tokenized.type === 'FAILED') {
