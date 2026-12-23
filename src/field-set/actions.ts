@@ -41,15 +41,20 @@ const updateElementFromAction = (
   }
 };
 
+// Before an action, make sure the hosted field's socket is connected. resetToken()
+// joins a reconnect already on its way (the fee calculation may have started one),
+// and one retry covers a reconnect that lost to another request. This runs before
+// any payment message is sent, so a retry can never send a payment twice.
 const reconnectIfDisconnected = async (
   iframe: PayTheoryHostedFieldTransactional,
 ): Promise<ErrorResponse | null> => {
-  if (!iframe.connected) {
-    const result = await iframe.resetToken();
-    if (result.type === ResponseMessageTypes.ERROR) {
-      return common.handleTypedError(ErrorType.SOCKET_ERROR, result.error);
-    }
-    return null;
+  if (iframe.connected) return null;
+  let result = await iframe.resetToken();
+  if (result.type === ResponseMessageTypes.ERROR && !iframe.connected) {
+    result = await iframe.resetToken();
+  }
+  if (result.type === ResponseMessageTypes.ERROR && !iframe.connected) {
+    return common.handleTypedError(ErrorType.SOCKET_ERROR, result.error);
   }
   return null;
 };
@@ -100,7 +105,11 @@ export const transact = async (
       return checkResult;
     } else {
       const reconnectError = await reconnectIfDisconnected(transactingElement);
-      if (reconnectError) return reconnectError;
+      if (reconnectError) {
+        // Nothing was sent: let the merchant try again
+        transactingElement.initialized = false;
+        return reconnectError;
+      }
       // Setting to true so that the transact function can't be called again until the transaction is complete
       transactingElement.initialized = true;
       const newProps = common.parseInputParams(props) as ModifiedTransactProps;
@@ -213,7 +222,11 @@ export const tokenizePaymentMethod = async (
       return checkResult;
     } else {
       const reconnectError = await reconnectIfDisconnected(transactingElement);
-      if (reconnectError) return reconnectError;
+      if (reconnectError) {
+        // Nothing was sent: let the merchant try again
+        transactingElement.initialized = false;
+        return reconnectError;
+      }
       transactingElement.initialized = true;
       const {
         payorInfo = {},

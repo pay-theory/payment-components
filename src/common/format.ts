@@ -30,7 +30,6 @@ export const COMPLETE_STEP = 'pt-static:complete';
 export const ERROR_STEP = 'pt-static:error';
 export const FIELDS_READY_STEP = 'pt-static:fields-ready';
 
-/** Backend-facing payment fields produced from the public transaction options. */
 export interface PayTheoryDataObject {
   account_code: string | number;
   billing_info?: BillingInfo;
@@ -63,12 +62,6 @@ export interface ModifiedCheckoutDetails extends CheckoutDetails {
   payorInfo: undefined;
 }
 
-/**
- * Normalizes public camelCase payment options into the backend-facing transaction payload.
- *
- * @param inputParams - Public transaction or hosted-checkout options.
- * @returns A copied input object containing normalized `payTheoryData` fields.
- */
 export const parseInputParams = (
   inputParams: TransactProps | CheckoutDetails,
 ): ModifiedTransactProps | ModifiedCheckoutDetails => {
@@ -105,7 +98,10 @@ export interface FieldsReadyMessage {
   type: typeof FIELDS_READY_STEP;
 }
 
-export interface ErrorMessage {
+export interface ErrorMessage extends Pick<
+  ErrorResponse,
+  'receipt_state' | 'transaction_id' | 'authorization_id'
+> {
   type: typeof ERROR_STEP;
   error: string;
   element: ElementTypes;
@@ -298,6 +294,22 @@ export const parseFailedTokenizeMessage = (
   };
 };
 
+function parseErrorMessage(message: ErrorMessage): ErrorResponse {
+  // Observers still receive only the error string. Receipt data belongs to the action result.
+  const result = handleError(message.error);
+  const { receipt_state, transaction_id, authorization_id } = message;
+  if (receipt_state !== 'IN_PROGRESS' && receipt_state !== 'OUTCOME_UNKNOWN') return result;
+
+  // A hosted field can ship independently. Accept only the socket's single public ID.
+  if (transaction_id !== undefined && authorization_id !== undefined) return result;
+  const id = transaction_id ?? authorization_id;
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) return result;
+
+  return transaction_id !== undefined
+    ? { ...result, receipt_state, transaction_id: id }
+    : { ...result, receipt_state, authorization_id: id };
+}
+
 export const parseResponse = (
   message:
     | ConfirmationMessage
@@ -349,7 +361,7 @@ export const parseResponse = (
         body: message.body,
       };
     case ERROR_STEP:
-      return handleError(message.error);
+      return parseErrorMessage(message);
     default:
       return message;
   }

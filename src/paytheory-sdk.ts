@@ -152,6 +152,12 @@ export interface TokenizedPaymentMethodObject {
 export interface ErrorResponse {
   type: 'ERROR';
   error: string;
+  /** A keyed payment is unresolved. Keep the original idempotency key for any retry. */
+  receipt_state?: 'IN_PROGRESS' | 'OUTCOME_UNKNOWN';
+  /** Original sale ID, when supplied with an unresolved sale receipt. */
+  transaction_id?: string;
+  /** Original authorization ID, when supplied instead of a sale ID. */
+  authorization_id?: string;
 }
 
 /** Response returned after hosted payment fields are ready. */
@@ -364,6 +370,9 @@ export interface TransactProps {
   metadata?: Metadata;
   feeMode?: PaymentFeeMode;
   fee?: number;
+  /**
+   * @deprecated The confirmation flow is deprecated. Show the service fee from `stateObserver` before the payor submits, and pass it as `fee`.
+   */
   confirmation?: boolean;
   accountCode?: string;
   reference?: string;
@@ -460,9 +469,11 @@ export interface PayTheoryPaymentFieldsInput {
   styles?: StyleObject;
   metadata?: Metadata;
   placeholders?: PlaceholderObject;
+  /** @deprecated Use the default `pay-theory-*` container IDs. */
   elementIds?: PaymentFieldElementIds;
-  /** Session used to connect hosted controls to the same checkout flow. */
+  /** @internal Session used by the Pay Theory checkout portal to connect hosted controls to one checkout flow. */
   session?: string;
+  /** @deprecated Pass `feeMode` to `transact` instead. */
   feeMode?: PaymentFeeMode;
   amount?: number;
   country?: SupportedCountry;
@@ -590,6 +601,7 @@ export type StateObject = Record<StateFieldType, FieldState> & {
 export interface LegacyMountOptions {
   placeholders?: PlaceholderObject;
   elements?: PaymentFieldElementIds;
+  /** @internal Session used by the Pay Theory checkout portal. */
   session?: string;
 }
 
@@ -605,9 +617,9 @@ export interface PaymentFieldsController {
   tokenizePaymentMethod(props: TokenizeProps): Promise<TokenizeResult>;
   /** Activates the configured card-present device. */
   activateCardPresentDevice(): true | ErrorResponse;
-  /** Confirms a transaction that previously required confirmation. */
+  /** @deprecated The confirmation flow is deprecated. Confirms a transaction that previously required confirmation. */
   confirm(): Promise<ConfirmResult>;
-  /** Cancels the active hosted-field action. */
+  /** @deprecated The confirmation flow is deprecated. Cancels a transaction waiting for confirmation. */
   cancel(): Promise<true | ErrorResponse | void>;
   /** Observes hosted-field readiness. */
   readyObserver(callback: (ready: true) => void): Unsubscribe;
@@ -617,11 +629,11 @@ export interface PaymentFieldsController {
   validObserver(callback: (value: string) => void): Unsubscribe;
   /** Observes cash barcode results. */
   cashObserver(callback: (value: CashBarcodeObject) => void): Unsubscribe;
-  /** Observes the final body emitted after confirming a transaction. */
+  /** @deprecated The confirmation flow is deprecated. Observes the final body emitted after confirming a transaction. */
   captureObserver(
     callback: (value: SuccessfulTransactionObject | FailedTransactionObject | Transaction) => void,
   ): Unsubscribe;
-  /** Observes the card details emitted when a transaction requires confirmation. */
+  /** @deprecated The confirmation flow is deprecated. Observes the card details emitted when a transaction requires confirmation. */
   tokenizeObserver(callback: (value: ConfirmationObject) => void): Unsubscribe;
   /** Observes completed transaction and tokenization bodies. */
   transactedObserver(
@@ -781,10 +793,13 @@ export interface PayTheorySDK {
   /** Starts a transaction using the mounted hosted fields. */
   transact(props: TransactProps): Promise<TransactResult>;
 
-  /** Confirms a transaction that previously returned a confirmation response. */
+  /**
+   * @deprecated The confirmation flow is deprecated. Show the service fee from `stateObserver` before the payor submits, and pass it as `fee`.
+   * Confirms a transaction that previously returned a confirmation response.
+   */
   confirm(): Promise<ConfirmResult>;
 
-  /** Cancels the active hosted-field action. */
+  /** @deprecated The confirmation flow is deprecated. Cancels a transaction waiting for confirmation. */
   cancel(): Promise<true | ErrorResponse | void>;
 
   /** Tokenizes the payment method collected by the mounted hosted fields. */
@@ -806,9 +821,9 @@ export interface PayTheorySDK {
         | Transaction,
     ) => void,
   ): Unsubscribe;
-  /** Observes the card details emitted when a transaction requires confirmation. */
+  /** @deprecated The confirmation flow is deprecated. Observes the card details emitted when a transaction requires confirmation. */
   tokenizeObserver(callback: (value: ConfirmationObject) => void): Unsubscribe;
-  /** Observes the final body emitted after confirming a transaction. */
+  /** @deprecated The confirmation flow is deprecated. Observes the final body emitted after confirming a transaction. */
   captureObserver(
     callback: (value: SuccessfulTransactionObject | FailedTransactionObject | Transaction) => void,
   ): Unsubscribe;
