@@ -72,14 +72,17 @@ if (result.type === 'ERROR') {
 ```
 
 The example uses your application's display functions. Keep the original
-`transaction_id` for support. An authorization receipt can supply
-`authorization_id` instead. Check the original outcome before starting a new
+`transaction_id` for support. Check the original outcome before starting a new
 payment. If you retry the same payment, reuse the same key and payment details.
 The SDK never automatically resubmits the payment.
 
 Older hosted fields and ordinary errors omit receipt details. Continue handling
 the existing `error` string when they are absent. The `errorObserver` callback
-continues to receive that string alone.
+continues to receive that string alone. If your application validates response
+objects against a strict schema, allow the optional fields on `ERROR` results.
+A sale receipt includes `receipt_state` and `transaction_id`. An authorization
+receipt uses `authorization_id` in place of `transaction_id`. The two IDs never
+appear together.
 
 ## License
 
