@@ -5,7 +5,7 @@ import { parseResponse } from '../src/common/format.ts';
 import { errorObserver } from '../src/common/observe.ts';
 import { CARD_NUMBER } from '../src/common/data.ts';
 
-const error = 'SOCKET_ERROR: Unable to complete payment request.';
+const error = 'SYSTEM_ERROR: Unable to complete payment request.';
 const legacy = { type: 'pt-static:error', error, field: CARD_NUMBER };
 
 describe('unresolved payment receipts', () => {

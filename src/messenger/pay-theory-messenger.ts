@@ -1,3 +1,4 @@
+import { withReceipt } from '../common/format';
 import { supportReference } from '../common/support-reference';
 import MessengerChannel from './messenger-channel';
 import StateManager, { MessengerState } from './state-manager';
@@ -681,6 +682,7 @@ class PayTheoryMessenger implements PayTheoryMessengerContract {
 
       // Format the payload for the backend
       const formattedPayload: WalletTransactionPayloadServer = {
+        ...(payload.idempotencyKey !== undefined && { idempotency_key: payload.idempotencyKey }),
         digital_wallet_payload: payload.digitalWalletPayload,
         amount: payload.amount,
         payor: payload.payor,
@@ -778,11 +780,14 @@ class PayTheoryMessenger implements PayTheoryMessengerContract {
     }
 
     // Return the error to the frontend
-    return {
-      type: ResponseMessageTypes.ERROR,
-      error: errorMsg,
-      ...reference,
-    };
+    return withReceipt(
+      {
+        type: ResponseMessageTypes.ERROR,
+        error: errorMsg,
+        ...reference,
+      },
+      response.body,
+    );
   }
 
   /**

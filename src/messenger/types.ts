@@ -24,6 +24,7 @@ import type {
 
 /** Internal snake_case payload sent from Messenger to the wallet transaction endpoint. */
 export interface WalletTransactionPayloadServer {
+  idempotency_key?: string;
   amount: WalletTransactionPayload['amount'];
   digital_wallet_payload: WalletTransactionPayload['digitalWalletPayload'];
   wallet_type: WalletTransactionPayload['walletType'];
@@ -78,6 +79,9 @@ export interface MessengerSocketErrorMessage {
   messageId: string;
   body: {
     error_id?: string;
+    receipt_state?: 'IN_PROGRESS' | 'OUTCOME_UNKNOWN';
+    transaction_id?: string;
+    authorization_id?: string;
     error: string;
   };
 }

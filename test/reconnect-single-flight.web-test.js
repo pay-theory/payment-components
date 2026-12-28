@@ -129,7 +129,7 @@ describe('actions reconnect before sending anything (PRD-1195)', () => {
         error: 'NO_TOKEN: Unable validate connection token',
       });
       expect((await actions[action]({ amount: 100 })).error).to.equal(
-        'SOCKET_ERROR: NO_TOKEN: Unable validate connection token',
+        'NO_TOKEN: Unable validate connection token',
       );
       expect(field[method].called).to.equal(false);
       expect(field.initialized).to.equal(false);

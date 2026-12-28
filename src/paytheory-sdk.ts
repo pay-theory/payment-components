@@ -52,6 +52,7 @@ export type ErrorType =
   | 'ACTION_COMPLETE'
   | 'ACTION_IN_PROGRESS'
   | 'TRANSACTING_FIELD_ERROR'
+  | 'SYSTEM_ERROR'
   | 'SOCKET_ERROR'
   | 'NOT_READY';
 
@@ -657,6 +658,7 @@ export type WalletType = 'APPLE_PAY' | 'GOOGLE_PAY' | 'PAZE';
 
 /** Wallet transaction request accepted by `PayTheoryMessenger`. */
 export interface WalletTransactionPayload {
+  idempotencyKey?: string;
   /** Amount in integer cents. */
   amount: number;
   /** Provider-issued payload; its schema is owned by the selected wallet provider. */

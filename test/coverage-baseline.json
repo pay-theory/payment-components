@@ -1,6 +1,6 @@
 {
   "revision": "c20b7e3c080a286c4557aca753ece9dd1bba94f1",
-  "measurement": "Original source Istanbul, all src/**/*.ts and src/**/*.js; immutable original206-test suite before plan implementation. No source exclusions. Rebased after merging origin/premain (60b8d736): the seven src files premain changed were re-measured with the same #459 test-file set (now including premain test/sdk-bug-fixes.web-test.js; 213 tests) under this configuration; all other file entries are unchanged. PRD-1249 (payment-components #465): pay-theory-hosted-field-transactional/index.ts and field-set/actions.ts re-measured with the same #459 test-file set (213 tests); all other file entries are unchanged. PRD-1023 re-measured src/common/format.ts and src/paytheory-sdk.ts with the same 213-test set. All other file counters and hashes are unchanged. PRD-1114: re-measured changed SDK sources and the support reference helper with the same 213-test set. No prior covered counts lost in the full suite.",
+  "measurement": "Original source Istanbul, all src/**/*.ts and src/**/*.js; immutable original206-test suite before plan implementation. No source exclusions. Rebased after merging origin/premain (60b8d736): the seven src files premain changed were re-measured with the same #459 test-file set (now including premain test/sdk-bug-fixes.web-test.js; 213 tests) under this configuration; all other file entries are unchanged. PRD-1249 (payment-components #465): pay-theory-hosted-field-transactional/index.ts and field-set/actions.ts re-measured with the same #459 test-file set (213 tests); all other file entries are unchanged. PRD-1023 re-measured src/common/format.ts and src/paytheory-sdk.ts with the same 213-test set. All other file counters and hashes are unchanged. PRD-1114: re-measured changed SDK sources and the support reference helper with the same 213-test set. No prior covered counts lost in the full suite. PRD-1114: re-measured the single error code and wallet key changes with the same 213-test set. No prior covered counts lost in the full suite.",
   "files": {
     "src/index.ts": {
       "sourceSha256": "a2e49573eacad79c5acaa4e958bf50d411f1760b7b83edae99858c74f5a83544",
@@ -32,7 +32,7 @@
       }
     },
     "src/paytheory-sdk.ts": {
-      "sourceSha256": "fce275090b884ae535654bd027a6e1f022fa3a2ea99d23e56ee753390818eaef",
+      "sourceSha256": "5f04fc0aa01e27a7034b16822c00fbf1a6046b498d71150c0ca375a59cf34bcb",
       "metrics": {
         "lines": {
           "total": 0,
@@ -148,31 +148,31 @@
       }
     },
     "src/common/format.ts": {
-      "sourceSha256": "f821c69fc619acb16093f8edaf618864ba34ef4abd02f56d76d0ac2ae486aca6",
+      "sourceSha256": "c40cbc62d110cbc067d18109e9a785e1f0d2ee88738042135042ff989615ed29",
       "metrics": {
         "lines": {
-          "total": 60,
-          "covered": 56,
+          "total": 61,
+          "covered": 61,
           "skipped": 0,
-          "pct": 93.33
+          "pct": 100
         },
         "functions": {
-          "total": 13,
-          "covered": 13,
+          "total": 14,
+          "covered": 14,
           "skipped": 0,
           "pct": 100
         },
         "statements": {
-          "total": 63,
-          "covered": 57,
+          "total": 64,
+          "covered": 62,
           "skipped": 0,
-          "pct": 90.47
+          "pct": 96.87
         },
         "branches": {
           "total": 50,
-          "covered": 36,
+          "covered": 44,
           "skipped": 0,
-          "pct": 72
+          "pct": 88
         }
       }
     },
@@ -351,7 +351,7 @@
       }
     },
     "src/common/sdk-runtime-values.ts": {
-      "sourceSha256": "ade6f80931694eba0c2da7f3ea3dcde5c9eb6ec6bf6be76d17a4a4cb35382d1f",
+      "sourceSha256": "388703847a510180f64caa6292456dfefd43a76620e12f8cbededb8113409ba3",
       "metrics": {
         "lines": {
           "total": 4,
@@ -1105,7 +1105,7 @@
       }
     },
     "src/field-set/actions.ts": {
-      "sourceSha256": "6b00af6ef696eaac983fadfefb62988405f7c2a6e69821081701d47839e125aa",
+      "sourceSha256": "6ee6990b167caffd09b981992099bd6677a93cbe64dcd80197d1f24693c03972",
       "metrics": {
         "lines": {
           "total": 148,
@@ -1126,10 +1126,10 @@
           "pct": 88.46
         },
         "branches": {
-          "total": 96,
-          "covered": 77,
+          "total": 98,
+          "covered": 78,
           "skipped": 0,
-          "pct": 80.2
+          "pct": 79.59
         }
       }
     },
@@ -1395,7 +1395,7 @@
       }
     },
     "src/messenger/pay-theory-messenger.ts": {
-      "sourceSha256": "d5eac166d00ddc6b6603ff7b0a48391a6df2a5e0e37828642c7adf319371403b",
+      "sourceSha256": "f244f53171ffc72f3d7b23679d4c9ee89aab3fd02d5542892b9877a3f8b51bfc",
       "metrics": {
         "lines": {
           "total": 313,
@@ -1416,10 +1416,10 @@
           "pct": 73.98
         },
         "branches": {
-          "total": 178,
-          "covered": 100,
+          "total": 180,
+          "covered": 102,
           "skipped": 0,
-          "pct": 56.17
+          "pct": 56.66
         }
       }
     },
@@ -1482,7 +1482,7 @@
       }
     },
     "src/messenger/types.ts": {
-      "sourceSha256": "94ae2e95a591a2ea4e8cbc70b06bc371f8e3112c05c80820d3795603e2e533ed",
+      "sourceSha256": "b7998c662971cab1ebf6097ae06e720453277cc96df90e4c3fb721bb0d422cf2",
       "metrics": {
         "lines": {
           "total": 0,
