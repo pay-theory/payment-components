@@ -100,7 +100,7 @@ export interface FieldsReadyMessage {
 
 export interface ErrorMessage extends Pick<
   ErrorResponse,
-  'receipt_state' | 'transaction_id' | 'authorization_id'
+  'error_id' | 'receipt_state' | 'transaction_id' | 'authorization_id'
 > {
   type: typeof ERROR_STEP;
   error: string;
@@ -296,7 +296,7 @@ export const parseFailedTokenizeMessage = (
 
 function parseErrorMessage(message: ErrorMessage): ErrorResponse {
   // Observers still receive only the error string. Receipt data belongs to the action result.
-  const result = handleError(message.error);
+  const result = handleError(message.error, message.error_id);
   const { receipt_state, transaction_id, authorization_id } = message;
   if (receipt_state !== 'IN_PROGRESS' && receipt_state !== 'OUTCOME_UNKNOWN') return result;
 

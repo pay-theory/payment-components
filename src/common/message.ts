@@ -1,3 +1,4 @@
+import { supportReference } from './support-reference';
 import { hostedCheckoutEndpoint, hostedFieldsEndpoint } from './network';
 import { ElementTypes } from './data';
 import { ErrorType, ResponseMessageTypes } from './sdk-runtime-values';
@@ -222,17 +223,20 @@ export const postMessageToHostedField = (id: string, message: object, channel?: 
   }
 };
 
-export const handleError = (error: string): ErrorResponse => {
+export const handleError = (error: string, errorId?: string): ErrorResponse => {
+  const reference = supportReference(errorId);
   window.postMessage(
     {
       type: 'pt:error',
       error,
+      ...reference,
     },
     window.location.origin,
   );
   return {
     type: ResponseMessageTypes.ERROR,
     error,
+    ...reference,
   };
 };
 

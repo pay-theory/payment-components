@@ -9,6 +9,22 @@ const error = 'SOCKET_ERROR: Unable to complete payment request.';
 const legacy = { type: 'pt-static:error', error, field: CARD_NUMBER };
 
 describe('unresolved payment receipts', () => {
+  it('keeps an opaque support reference independent of receipt details', () => {
+    const error_id = '0123456789abcdef0123456789abcdef';
+    const receipt = { receipt_state: 'OUTCOME_UNKNOWN', authorization_id: 'auth-original' };
+    const result = { type: 'ERROR', error };
+    expect(parseResponse({ ...legacy, error_id })).to.deep.equal({ ...result, error_id });
+    expect(parseResponse({ ...legacy, error_id, ...receipt })).to.deep.equal({
+      ...result,
+      ...receipt,
+      error_id,
+    });
+    expect(parseResponse({ ...legacy, error_id: 'invalid', ...receipt })).to.deep.equal({
+      ...result,
+      ...receipt,
+    });
+  });
+
   for (const receipt_state of ['IN_PROGRESS', 'OUTCOME_UNKNOWN']) {
     it(`returns the original transaction for ${receipt_state} and keeps the observer string`, async () => {
       const receipt = { receipt_state, transaction_id: 'txn-original' };

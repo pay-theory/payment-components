@@ -150,6 +150,8 @@ export interface TokenizedPaymentMethodObject {
 
 /** SDK error response. The `error` string may begin with an {@link ErrorType}. */
 export interface ErrorResponse {
+  /** Opaque server support reference. Never use as an idempotency key. */
+  error_id?: string;
   type: 'ERROR';
   error: string;
   /** A keyed payment is unresolved. Keep the original idempotency key for any retry. */
@@ -678,12 +680,16 @@ export interface WalletTransactionPayload {
 
 /** Result returned while initializing a Messenger connection. */
 export interface MessengerResponse {
+  /** Opaque server support reference. Never use as an idempotency key. */
+  error_id?: string;
   success: boolean;
   error?: string;
 }
 
 /** Apple Pay merchant-validation body returned by the Messenger frame. */
 export interface ApplePayMerchantValidationBody {
+  /** Opaque server support reference. Never use as an idempotency key. */
+  error_id?: string;
   success: boolean;
   session?: unknown;
   error?: string;

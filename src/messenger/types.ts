@@ -77,6 +77,7 @@ export interface MessengerSocketErrorMessage {
   type: typeof PT_MESSENGER_SOCKET_ERROR;
   messageId: string;
   body: {
+    error_id?: string;
     error: string;
   };
 }

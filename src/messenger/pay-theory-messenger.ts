@@ -1,3 +1,4 @@
+import { supportReference } from '../common/support-reference';
 import MessengerChannel from './messenger-channel';
 import StateManager, { MessengerState } from './state-manager';
 import TokenManager from './token-manager';
@@ -629,6 +630,7 @@ class PayTheoryMessenger implements PayTheoryMessengerContract {
         return {
           success: false,
           error: response.body?.error || 'Unknown error',
+          ...supportReference(response.body?.error_id),
         };
       }
 
@@ -766,7 +768,8 @@ class PayTheoryMessenger implements PayTheoryMessengerContract {
     console.error('Socket error during transaction', errorMsg);
 
     // Emit error event for the frontend to handle
-    this.emitEvent(MessengerEvents.TRANSACTION_ERROR, { error: errorMsg });
+    const reference = supportReference(response.body.error_id);
+    this.emitEvent(MessengerEvents.TRANSACTION_ERROR, { error: errorMsg, ...reference });
 
     // Refresh connection for the next attempt (user-initiated)
     const refreshResult = await this.refreshConnection();
@@ -778,6 +781,7 @@ class PayTheoryMessenger implements PayTheoryMessengerContract {
     return {
       type: ResponseMessageTypes.ERROR,
       error: errorMsg,
+      ...reference,
     };
   }
 
