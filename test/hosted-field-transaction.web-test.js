@@ -1,3 +1,5 @@
+import { sendAsyncPostMessage } from '../src/common/message.ts';
+import { sendTransactingMessage } from '../src/common/network.ts';
 import { expect } from '@open-wc/testing';
 import { fixture, data } from './support/real-fields-fixture.js';
 import * as actions from '../src/field-set/actions.ts';
@@ -110,4 +112,31 @@ describe('actual hosted transaction methods and public actions through native pe
     } finally { remove(); }
   });
 
+});
+
+
+describe('hosted payment deadlines', () => {
+  for (const type of ['pt-static:payment-detail', 'pt-static:confirm']) {
+    it('settles an unanswered ' + type + ' without sending twice', async () => {
+      const f = fixture();
+      try {
+        const clock = f.sandbox.useFakeTimers();
+        const postMessage = f.sandbox.spy();
+        const reply = sendAsyncPostMessage({ type, async: true }, { contentWindow: { postMessage } });
+        const failure = reply.catch(error => error.message);
+        await clock.tickAsync(55001);
+        expect(await failure).to.equal('SOCKET_ERROR: Payment outcome could not be confirmed.');
+        expect(postMessage.callCount).to.equal(1);
+      } finally { f.cleanup(); }
+    });
+  }
+  it('distinguishes a collection timeout before the payment request', async () => {
+    const f = fixture();
+    try {
+      const clock = f.sandbox.useFakeTimers();
+      const failure = sendTransactingMessage({ fieldTypes: [] }, {}).catch(error => error.message);
+      await clock.tickAsync(20001);
+      expect(await failure).to.match(/^NO_TOKEN:/);
+    } finally { f.cleanup(); }
+  });
 });

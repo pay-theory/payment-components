@@ -142,11 +142,17 @@ export const sendTransactingMessage = (
   transacting: PayTheoryHostedFieldTransactional,
   billingInfo: BillingInfo,
 ) =>
-  new Promise<ErrorMessage | FieldsReadyMessage>(resolve => {
+  new Promise<ErrorMessage | FieldsReadyMessage>((resolve, reject) => {
     // Opening a new message channel, so we can await the response from the hosted field
     const channel = new MessageChannel();
 
+    const timeout = setTimeout(() => {
+      channel.port1.onmessage = null;
+      channel.port1.close();
+      reject(new Error('NO_TOKEN: Hosted fields did not respond before payment.'));
+    }, 20_000);
     channel.port1.onmessage = ({ data }) => {
+      clearTimeout(timeout);
       channel.port1.close();
       resolve(data as ErrorMessage | FieldsReadyMessage);
     };

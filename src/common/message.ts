@@ -119,15 +119,30 @@ export interface AsyncMessage {
 }
 
 export const sendAsyncPostMessage = <T>(message: AsyncMessage, iframe: HTMLIFrameElement) =>
-  new Promise<T>(resolve => {
-    // Opening a new message channel, so we can await the response from the hosted field
+  new Promise<T>((resolve, reject) => {
     const channel = new MessageChannel();
-
-    channel.port1.onmessage = ({ data }) => {
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const close = () => {
+      clearTimeout(timeout);
+      channel.port1.onmessage = null;
       channel.port1.close();
+    };
+    if (message.type === 'pt-static:payment-detail' || message.type === 'pt-static:confirm') {
+      timeout = setTimeout(() => {
+        close();
+        reject(new Error('SOCKET_ERROR: Payment outcome could not be confirmed.'));
+      }, 55_000);
+    }
+    channel.port1.onmessage = ({ data }) => {
+      close();
       resolve(data);
     };
-    iframe.contentWindow.postMessage(message, hostedFieldsEndpoint, [channel.port2]);
+    try {
+      iframe.contentWindow.postMessage(message, hostedFieldsEndpoint, [channel.port2]);
+    } catch (error) {
+      close();
+      reject(error);
+    }
   });
 
 export const errorTypeMessage = (message: { type: unknown }) =>
