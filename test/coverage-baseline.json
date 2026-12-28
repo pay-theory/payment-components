@@ -1,6 +1,6 @@
 {
   "revision": "c20b7e3c080a286c4557aca753ece9dd1bba94f1",
-  "measurement": "Original source Istanbul, all src/**/*.ts and src/**/*.js; immutable original206-test suite before plan implementation. No source exclusions. Rebased after merging origin/premain (60b8d736): the seven src files premain changed were re-measured with the same #459 test-file set (now including premain test/sdk-bug-fixes.web-test.js; 213 tests) under this configuration; all other file entries are unchanged. PRD-1249 (payment-components #465): pay-theory-hosted-field-transactional/index.ts and field-set/actions.ts re-measured with the same #459 test-file set (213 tests); all other file entries are unchanged. PRD-1023 re-measured src/common/format.ts and src/paytheory-sdk.ts with the same 213-test set. All other file counters and hashes are unchanged. PRD-1114: re-measured changed SDK sources and the support reference helper with the same 213-test set. No prior covered counts lost in the full suite. PRD-1114: re-measured the single error code and wallet key changes with the same 213-test set. No prior covered counts lost in the full suite.",
+  "measurement": "Original source Istanbul, all src/**/*.ts and src/**/*.js; immutable original206-test suite before plan implementation. No source exclusions. Rebased after merging origin/premain (60b8d736): the seven src files premain changed were re-measured with the same #459 test-file set (now including premain test/sdk-bug-fixes.web-test.js; 213 tests) under this configuration; all other file entries are unchanged. PRD-1249 (payment-components #465): pay-theory-hosted-field-transactional/index.ts and field-set/actions.ts re-measured with the same #459 test-file set (213 tests); all other file entries are unchanged. PRD-1023 re-measured src/common/format.ts and src/paytheory-sdk.ts with the same 213-test set. All other file counters and hashes are unchanged. PRD-1114: re-measured changed SDK sources and the support reference helper with the same 213-test set. No prior covered counts lost in the full suite. PRD-1114: re-measured the single error code and wallet key changes with the same 213-test set. No prior covered counts lost in the full suite. PRD-1114 re-measured the reply deadlines in common/message.ts and common/network.ts with the same 19 baseline files (214 tests). The 527-test suite retained all previous coverage counts.",
   "files": {
     "src/index.ts": {
       "sourceSha256": "a2e49573eacad79c5acaa4e958bf50d411f1760b7b83edae99858c74f5a83544",
@@ -206,31 +206,31 @@
       }
     },
     "src/common/message.ts": {
-      "sourceSha256": "88d05af17bf0051cf04b7e91ba3e72f6604472d1cf160700484e8200a4dbb305",
+      "sourceSha256": "3f2a7977d665d5e89013bcf34fef89761b3c9b575a02b92d176c71feb4b7c574",
       "metrics": {
         "lines": {
-          "total": 126,
+          "total": 137,
           "covered": 104,
           "skipped": 0,
-          "pct": 82.53
+          "pct": 75.91
         },
         "functions": {
-          "total": 43,
+          "total": 45,
           "covered": 28,
           "skipped": 0,
-          "pct": 65.11
+          "pct": 62.22
         },
         "statements": {
-          "total": 128,
+          "total": 139,
           "covered": 104,
           "skipped": 0,
-          "pct": 81.25
+          "pct": 74.82
         },
         "branches": {
-          "total": 72,
+          "total": 76,
           "covered": 44,
           "skipped": 0,
-          "pct": 61.11
+          "pct": 57.89
         }
       }
     },
@@ -264,25 +264,25 @@
       }
     },
     "src/common/network.ts": {
-      "sourceSha256": "8fedcaf03f86ea6969fbf14b434f421eac7ac1729cef96de66d6ad81681cc6b1",
+      "sourceSha256": "ba03a32bf3d4dae85e4c8b797ca5980a3dd093e4cc96fca15be384b5d5772137",
       "metrics": {
         "lines": {
-          "total": 59,
+          "total": 64,
           "covered": 44,
           "skipped": 0,
-          "pct": 74.57
+          "pct": 68.75
         },
         "functions": {
-          "total": 17,
+          "total": 18,
           "covered": 9,
           "skipped": 0,
-          "pct": 52.94
+          "pct": 50
         },
         "statements": {
-          "total": 62,
+          "total": 67,
           "covered": 47,
           "skipped": 0,
-          "pct": 75.8
+          "pct": 70.14
         },
         "branches": {
           "total": 18,
