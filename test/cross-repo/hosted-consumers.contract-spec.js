@@ -21,15 +21,16 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 describe('Actual producer control replies through actual hosted consumer callbacks', () => {
-  it.each(rows('host_token'))('$case initializes and reconnects without changing token/key values', async wire => {
+  it.each(rows('host_token'))('$case reports readiness on initial connection and reconnect without installing socket keys', async wire => {
     h.socket.send.mockResolvedValue(wire);
     const { result } = renderHook(() => useMessenger());
     await act(async () => { expect(await result.current.__testHandlers.sendHostToken('synthetic-token')).toBe(true); });
-    expect(h.security.setServerPublicKey).toHaveBeenCalledExactlyOnceWith(wire.body.publicKey);
     expect(h.postMessage.sendMessage).toHaveBeenCalledExactlyOnceWith({ type: M.PT_MESSENGER_READY });
     h.postMessage.sendMessage.mockClear();
     await act(async () => { expect(await result.current.__testHandlers.sendHostToken('new-token', 'reconnect')).toBe(true); });
     expect(h.postMessage.sendMessage).toHaveBeenCalledExactlyOnceWith({ type: M.PT_MESSENGER_RECONNECT_TOKEN_SUCCESS, success: true, messageId: 'reconnect' }, 'reconnect');
+    // The WebSocket hook owns key installation. Messenger only observes the result.
+    expect(h.security.setServerPublicKey).not.toHaveBeenCalled();
   });
   it.each(rows('apple_merchant_validation'))('$case preserves the real merchant session under the SDK envelope', async wire => {
     h.socket.send.mockResolvedValue(wire); renderHook(() => useMessenger());

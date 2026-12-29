@@ -17,7 +17,7 @@ class Transport extends EventTarget {
 beforeEach(() => {
   vi.useFakeTimers();
   binding.security = { shouldEncodeAction: vi.fn(() => true), shouldDecryptMessage: vi.fn(() => false),
-    hasEncryptionBox: vi.fn(() => false), setServerPublicKey: vi.fn() };
+    hasEncryptionBox: vi.fn(() => false), clearServerPublicKey: vi.fn(), setServerPublicKey: vi.fn() };
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal('fetch', vi.fn(() => { throw new Error('Network forbidden'); }));
@@ -29,15 +29,25 @@ describe('Actual socket corpus through actual hosted WebSocket request correlati
     const unsolicited = vi.fn();
     const view = renderHook(() => useWebSocket({ webSocketFactory: () => socket, onMessage: unsolicited }));
     await act(async () => { await view.result.current.connect('wss://synthetic.invalid'); socket.open(); });
+    const handshake = wire.type === 'host_token';
+    binding.security.clearServerPublicKey.mockClear();
     let pending;
-    act(() => { pending = view.result.current.send({ action: 'host:tokenize', messageId: wire.messageId,
+    act(() => { pending = view.result.current.send({ action: handshake ? 'host:hostToken' : 'host:tokenize', messageId: wire.messageId,
       encoded: { hostToken: 'synthetic' }, publicKey: 'synthetic-client' }); });
     expect(view.result.current.getConnectionInfo().pendingRequestCount).toBe(1);
+    if (handshake) {
+      expect(binding.security.clearServerPublicKey).toHaveBeenCalledTimes(1);
+      expect(binding.security.setServerPublicKey).not.toHaveBeenCalled();
+    }
     const reply = { type: wire.type, body: wire.body, messageId: wire.messageId };
     await act(async () => { socket.receive(reply); expect(await pending).toEqual(reply); });
     expect(view.result.current.getConnectionInfo().pendingRequestCount).toBe(0);
     expect(unsolicited).not.toHaveBeenCalled();
-    if (wire.type === 'host_token') expect(binding.security.setServerPublicKey).toHaveBeenCalledExactlyOnceWith(wire.body.publicKey);
+    if (handshake) {
+      expect(binding.security.setServerPublicKey).toHaveBeenCalledExactlyOnceWith(wire.body.publicKey);
+    } else {
+      expect(binding.security.setServerPublicKey).not.toHaveBeenCalled();
+    }
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 });

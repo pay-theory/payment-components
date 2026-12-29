@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
-const ts = require('typescript');
+const { transformSync } = require('esbuild');
 
 const sibling = path.resolve(process.env.SECURE_TAGS_LIB_ROOT || '../secure-tags-lib');
 assert.ok(
@@ -26,9 +26,13 @@ function load(file) {
     return requireFromFile(specifier);
   };
   compiled._compile(
-    ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-      compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS },
-    }).outputText,
+    transformSync(fs.readFileSync(file, 'utf8'), {
+      loader: 'ts',
+      target: 'es2020',
+      format: 'cjs',
+      // Mirror Vite's import.meta.env without inheriting local environment variables.
+      define: { 'import.meta.env': '{}' },
+    }).code,
     file,
   );
   return compiled.exports;

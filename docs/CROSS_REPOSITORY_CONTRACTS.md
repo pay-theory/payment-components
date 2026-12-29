@@ -59,10 +59,13 @@ Apple-issued interoperability claim is made.
 Install the SDK and hosted-library lockfiles and the socket's complete
 `requirements-coverage-lock.txt` in Python 3.12. Supply actual clean source layers
 at the revisions in socket `COVERAGE.md` / `tools/verify_layer_sources.py`:
-Amaze `56dfadc1d7e30a802e6b68dc5e847472c4325591`, Processors
-`a311e74afb425e75ff26b82e6746aa7f9c7ad7e2`, Rate Limit
-`b532150e26a546d474479f9aff7cea9a7c019189`. Hosted library was verified at
-`a32d41f7ed59886aa5253495a2d57ce8136bfb8c` (unmerged #523).
+Amaze `1771a8245ae165a77cb6985dd373ffba92e12463`, Processors
+`6517ef8c9ef93c3a9cd874696b74034c7e378b09`, Rate Limit
+`99b0c7638020c69421df5f267cc958394bbf01ab`. Hosted library was verified at
+`dca81570ecc0bcc468f4934722aa324112578298` (#527) with socket
+`ecd71877bacfdec4676ab63c7669612eed127dc7` (#591). The socket hook clears the old server
+key before each handshake and installs the new key on a matching reply.
+The Messenger hook reports readiness after the socket resolves the request.
 
 From this SDK checkout, replace all placeholder paths:
 
