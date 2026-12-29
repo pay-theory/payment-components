@@ -329,6 +329,23 @@ describe('public messenger through real SDK initialization and MessageChannel', 
       error: 'Unexpected response format',
     });
   });
+  for (const reason of ['Message timeout: wallet', 'Channel disconnected']) {
+    it(`holds the payment after ${reason} without replaying`, async () => {
+      await sdk.initialize();
+      const send = sinon.stub(sdk.channel, 'sendMessage').rejects(new Error(reason));
+      const result = await sdk.processWalletTransaction({
+        amount: 100,
+        digitalWalletPayload: 'synthetic',
+        walletType: 'PAZE',
+        idempotencyKey: 'original',
+      });
+      expect(result.type).to.equal('ERROR');
+      expect(result.receipt_state).to.equal('OUTCOME_UNKNOWN');
+      expect(send.calledOnce).to.equal(true);
+      expect(send.firstCall.args[0]).to.equal(types.PT_MESSENGER_WALLET_TRANSACTION);
+    });
+  }
+
   it('preserves keyed wallet payment uncertainty with a single server code', async () => {
     await sdk.initialize();
     const previous = responder;

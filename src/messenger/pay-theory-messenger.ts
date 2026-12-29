@@ -722,18 +722,18 @@ class PayTheoryMessenger implements PayTheoryMessengerContract {
   private async executeWalletTransaction(
     formattedPayload: WalletTransactionPayloadServer,
   ): Promise<TransactionResponse | ErrorResponse> {
+    let submitted = false;
     return await this.state
       .withStateGuard(
         MessengerState.PROCESSING,
         MessengerState.CONNECTED,
         MessengerState.ERROR,
         async () => {
+          submitted = true;
           const response = await this.channel!.sendMessage<
             any,
             MessengerSocketErrorMessage | MessengerTransferCompleteMessage
           >(PT_MESSENGER_WALLET_TRANSACTION, formattedPayload);
-
-          console.log('Wallet Transaction Response PC', response);
 
           // Handle socket error with automatic retry
           if (response.type === PT_MESSENGER_SOCKET_ERROR) {
@@ -750,7 +750,15 @@ class PayTheoryMessenger implements PayTheoryMessengerContract {
         },
       )
       .catch(async error => {
-        console.error('Error executing transaction', error);
+        // Once dispatched, a timeout/disconnect cannot tell us whether funds moved.
+        // Return immediately without replaying the wallet or waiting on a reconnect.
+        if (submitted) {
+          return {
+            type: ResponseMessageTypes.ERROR,
+            error: 'SYSTEM_ERROR: Unable to confirm payment outcome.',
+            receipt_state: 'OUTCOME_UNKNOWN' as const,
+          };
+        }
         await this.refreshConnection();
         return {
           type: ResponseMessageTypes.ERROR,
