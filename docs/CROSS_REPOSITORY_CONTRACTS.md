@@ -39,8 +39,8 @@ case requires an explicit manifest review. Case-family counts:
 
 There are also 36 hosted hook tests: each of the 24 replies traverses actual
 useWebSocket correlation, plus 12 control/application callback cases. The latter
-include Apple WS_ERROR and unknown-response characterizations (no correlated
-reply), and reconnect failure without false READY. The Apple negative case uses
+verify Apple WS_ERROR replies correlate even without a support ID, unrelated
+replies are ignored, and reconnect failure does not emit READY. The Apple negative case uses
 an actual generic socket error envelope; it does not claim the producer's Apple
 failure path was rerun by that individual hook case. Socket handler suites cover
 its domain/service failures separately.

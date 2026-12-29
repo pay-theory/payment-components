@@ -65,15 +65,21 @@ describe('Actual producer control replies through actual hosted consumer callbac
     expect(url).toContain(`sessionId=${wire.body.sessionId}`);
     expect(JSON.parse(Buffer.from(decodeURIComponent(wire.body.sessionId), 'base64').toString())).toEqual({ merchant_uid: 'merchant', session_id: 'session' });
   });
-  it.each(['error', 'unknown'])('characterizes the existing Apple %s reply gap without manufacturing correlated success', async mode => {
+  it.each(['error', 'unknown'])('correlates Apple failures and ignores unrelated replies (%s)', async mode => {
     const wire = mode === 'error' ? corpus.find((row) => row.case === 'transfer-transport-False')
       : { type: 'synthetic-unknown-reply', body: {} };
     h.socket.send.mockResolvedValue(wire); renderHook(() => useMessenger());
     await act(async () => { await h.emit(M.PT_MESSENGER_MERCHANT_VALIDATION); });
     expect(h.socket.send).toHaveBeenCalledOnce();
-    expect(h.postMessage.sendMessage).not.toHaveBeenCalled();
-    // The hook completes without a reply. Native SDK timeout behavior is checked
-    // by the browser suite; this is not a fabricated full-stack timeout result.
+    if (mode === 'error') {
+      expect(h.postMessage.sendMessage).toHaveBeenCalledExactlyOnceWith({
+        type: M.PT_MESSENGER_APPLE_MERCHANT_VALIDATION,
+        messageId: 'request-id',
+        body: { success: false, error: wire.body },
+      }, 'request-id');
+    } else {
+      expect(h.postMessage.sendMessage).not.toHaveBeenCalled();
+    }
   });
   it('uses an actual socket error envelope to reject reconnect without a false READY', async () => {
     h.socket.send.mockResolvedValue(corpus.find((row) => row.case === 'transfer-transport-False'));

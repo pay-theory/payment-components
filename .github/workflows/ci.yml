@@ -93,7 +93,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: pay-theory/secure-tags-lib
-          ref: dca81570ecc0bcc468f4934722aa324112578298
+          ref: 7df052f3ce1782dca0f7d57d953e7ba8e4ee0d38
           token: ${{ secrets.COVERAGE_REPOS_TOKEN }}
           path: secure-tags-lib
           persist-credentials: false
@@ -101,7 +101,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: pay-theory/tags-secure-socket
-          ref: ecd71877bacfdec4676ab63c7669612eed127dc7
+          ref: b54b7374767d1aec246a321791c0199caf96d94e
           token: ${{ secrets.COVERAGE_REPOS_TOKEN }}
           path: socket
           persist-credentials: false
@@ -125,7 +125,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: pay-theory/rate-limit
-          ref: 99b0c7638020c69421df5f267cc958394bbf01ab
+          ref: 3c734084e4ba45886af4934cfb003b32acdf84a2
           token: ${{ secrets.COVERAGE_REPOS_TOKEN }}
           path: rate-limit
           persist-credentials: false
