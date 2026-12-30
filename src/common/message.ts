@@ -59,8 +59,10 @@ const generateWindowListener = (validTarget: validTargetFunc, handleMessage: han
 const generateiFrameWindowListener = (
   validTarget: validTargetFunc,
   handleMessage: handleMessageFunc,
+  source?: () => Window | undefined,
 ) => {
   return (event: MessageEvent) => {
+    if (source && (!event.source || event.source !== source())) return;
     if (event.origin === hostedFieldsEndpoint) {
       const newEvent: PayTheoryEvent = event as PayTheoryEvent;
       newEvent.payTheory = true;
@@ -72,8 +74,10 @@ const generateiFrameWindowListener = (
 const generateCheckoutWindowListener = (
   validTarget: validTargetFunc,
   handleMessage: handleMessageFunc,
+  source?: () => Window | undefined,
 ) => {
   return (event: MessageEvent) => {
+    if (source && (!event.source || event.source !== source())) return;
     if (event.origin === hostedCheckoutEndpoint) {
       const newEvent: PayTheoryEvent = event as PayTheoryEvent;
       newEvent.payTheory = true;
@@ -93,8 +97,9 @@ export const handleMessage = (validTarget: validTargetFunc, handleMessage: handl
 export const handleHostedFieldMessage = (
   validTarget: validTargetFunc,
   handleMessage: handleMessageFunc,
+  source?: () => Window | undefined,
 ) => {
-  const func = generateiFrameWindowListener(validTarget, handleMessage);
+  const func = generateiFrameWindowListener(validTarget, handleMessage, source);
   window.addEventListener('message', func);
   return () => {
     window.removeEventListener('message', func);
@@ -104,8 +109,9 @@ export const handleHostedFieldMessage = (
 export const handleCheckoutMessage = (
   validTarget: validTargetFunc,
   handleMessage: handleMessageFunc,
+  source?: () => Window | undefined,
 ) => {
-  const func = generateCheckoutWindowListener(validTarget, handleMessage);
+  const func = generateCheckoutWindowListener(validTarget, handleMessage, source);
   window.addEventListener('message', func);
   return () => {
     window.removeEventListener('message', func);

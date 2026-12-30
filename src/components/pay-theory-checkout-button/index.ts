@@ -19,6 +19,10 @@ class PayTheoryCheckoutButton extends HTMLElement {
   protected _checkoutWindow: Window | undefined;
   protected _buttonBarcode: string | undefined;
   protected _session: string | undefined;
+  protected clearSubmission?: () => void;
+  protected clearReceipt?: () => void;
+  submissionPending = false;
+  outcomeTimer?: ReturnType<typeof setTimeout>;
 
   defineButton() {
     // Creating the iFrame for the Button
@@ -34,34 +38,61 @@ class PayTheoryCheckoutButton extends HTMLElement {
   }
 
   connectedCallback() {
+    const popup = () => this.checkoutWindow;
+    const frame = () => this.querySelector('iframe')?.contentWindow ?? undefined;
+    this.clearSubmission = common.handleCheckoutMessage(
+      message => message.type === 'pt-checkout:submission',
+      (message: { pending?: boolean }) => {
+        if (typeof message.pending === 'boolean') this.submissionPending = message.pending;
+      },
+      popup,
+    );
+    this.clearReceipt = common.handleHostedFieldMessage(
+      message => message.type === 'pt-static:button-success',
+      (message: { sessionId: string; receipt: SuccessfulTransactionObject }) => {
+        if (this.session && message.sessionId === this.session && message.receipt) {
+          this._onSuccess({ data: message.receipt });
+        }
+      },
+      frame,
+    );
     // Creating the listeners from the hosted checkout page
     this._clearErrorListener = common.handleCheckoutMessage(
       common.checkoutErrorTypeMessage,
       this._onError,
+      popup,
     );
     this._clearSuccessListener = common.handleCheckoutMessage(
       common.checkoutCompleteTypeMessage,
       this._onSuccess,
+      popup,
     );
     this._clearBarcodeReceivedListener = common.handleCheckoutMessage(
       common.checkoutBarcodeReceivedTypeMessage,
       (message: MessageEvent) => {
+        this.submissionPending = false;
         this._buttonBarcode = JSON.stringify(message.data);
       },
+      popup,
     );
 
     // Creating the listeners from the hosted button page
     this._clearReadyListener = common.handleHostedFieldMessage(
       common.buttonReadyTypeMessage,
       this._onReady,
+      frame,
     );
     this._clearClickListener = common.handleHostedFieldMessage(
       common.buttonClickTypeMessage,
       this._onClick,
+      frame,
     );
   }
 
   disconnectedCallback() {
+    this.clearSubmission?.();
+    this.clearReceipt?.();
+    clearTimeout(this.outcomeTimer);
     if (this._clearErrorListener) this._clearErrorListener();
     if (this._clearSuccessListener) this._clearSuccessListener();
     if (this._clearReadyListener) this._clearReadyListener();

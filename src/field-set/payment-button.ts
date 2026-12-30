@@ -116,6 +116,7 @@ export default async (inputParams: PayTheoryButtonInput) => {
     removeHostedErrorListener();
     if (data.sessionId) {
       const buttonElement = getCheckoutButton();
+      tagFrame.session = data.sessionId;
       buttonElement.session = data.sessionId;
     }
 
@@ -124,51 +125,75 @@ export default async (inputParams: PayTheoryButtonInput) => {
     }
   };
 
-  const cancelOrBarcode = () => {
-    // Check to see if a barcode response was sent back to tell which callback to call
-    const buttonElement = getCheckoutButton();
-    if (buttonElement?.buttonBarcode) {
-      if (onBarcode) onBarcode(JSON.parse(buttonElement.buttonBarcode) as CashBarcodeObject);
-    } else {
-      if (onCancel) onCancel();
+  let active = false;
+  let completed = false;
+
+  const finish = () => {
+    active = false;
+    clearTimeout(tagFrame.outcomeTimer);
+    clearInterval(tagFrame.closeInterval);
+    tagFrame.closeInterval = null;
+    tagFrame.checkoutWindow = undefined;
+    const container = getCheckoutButton();
+    container.checkoutWindow = null;
+    container.closeInterval = null;
+    getOverlay()?.remove();
+  };
+
+  const closed = () => {
+    if (!active || !tagFrame.closeInterval) return;
+    clearInterval(tagFrame.closeInterval);
+    tagFrame.closeInterval = null;
+    getOverlay()?.remove();
+    if (tagFrame.submissionPending) {
+      // The payment may have been accepted. Keep the independent receipt listener alive.
+      // eslint-disable-next-line scanjs-rules/call_setTimeout
+      tagFrame.outcomeTimer = setTimeout(() => {
+        if (!active) return;
+        completed = true;
+        finish();
+        onError?.('Payment outcome could not be confirmed. Please do not pay again.');
+      }, 55000);
+      return;
     }
+    const barcode = tagFrame.buttonBarcode;
+    completed = Boolean(barcode);
+    finish();
+    if (barcode) onBarcode?.(JSON.parse(barcode) as CashBarcodeObject);
+    else onCancel?.();
   };
 
   // Adding logic to onClick to handle opening the page and showing the overlay
   const onClickWrapper = () => {
-    // Remove on success if button is clicked again so that the cancel can clear the overlay
+    if (active || completed) return;
     const buttonElement = getCheckoutButton();
 
     // Open the hosted checkout page
     const hostedCheckoutUrl = `${common.hostedCheckoutEndpoint}/hosted?sessionId=${buttonElement.session}`;
     const hostedCheckout = PopupCenter(hostedCheckoutUrl, 'PayTheory Checkout', 700, 1000);
+    if (!hostedCheckout) {
+      onError?.('Unable to open checkout.');
+      return;
+    }
+    active = true;
+    tagFrame.submissionPending = false;
+    tagFrame.checkoutWindow = hostedCheckout;
     hostedCheckout.focus();
 
     // Set checkout window to button element properties
     buttonElement.checkoutWindow = hostedCheckout;
     // eslint-disable-next-line scanjs-rules/call_setInterval
-    buttonElement.closeInterval = setInterval(() => {
-      if (hostedCheckout.closed) {
-        // Clear the interval and remove the overlay
-        clearInterval(buttonElement.closeInterval);
-        buttonElement.closeInterval = null;
-        closeOverlay();
-        // Call to either trigger cancel or barcode callback
-        cancelOrBarcode();
-      }
+    tagFrame.closeInterval = setInterval(() => {
+      if (hostedCheckout.closed) closed();
     }, 500);
+    buttonElement.closeInterval = tagFrame.closeInterval;
 
     // Create the overlay and add the properties it needs before showing it
     const overlayElement = document.createElement(common.payTheoryOverlay) as PayTheoryOverlay;
     overlayElement.setAttribute('id', common.payTheoryOverlay);
     overlayElement.onCancel = () => {
       hostedCheckout.close();
-      overlayElement.remove();
-      buttonElement.checkoutWindow = null;
-      clearInterval(buttonElement.closeInterval);
-      buttonElement.closeInterval = null;
-      // Call to either trigger cancel or barcode callback
-      cancelOrBarcode();
+      closed();
     };
     overlayElement.onFocus = () => {
       hostedCheckout.focus();
@@ -185,31 +210,13 @@ export default async (inputParams: PayTheoryButtonInput) => {
     }
   };
 
-  const closeOverlay = () => {
-    // Close the overlay
-    const overlay = getOverlay();
-    overlay?.remove();
-  };
-
-  const closeCheckout = () => {
-    // Close the hosted checkout page
-    const buttonElement = getCheckoutButton();
-    const checkoutWindow = buttonElement.checkoutWindow;
-    checkoutWindow?.close();
-    buttonElement.checkoutWindow = null;
-  };
-
-  // Add logic to listener to handle hiding the overlay and closing the popup
   const onSuccessWrapper = (message: { data: SuccessfulTransactionObject }) => {
-    // Clear the close check interval
-    const buttonElement = getCheckoutButton();
-    clearInterval(buttonElement.closeInterval);
-    buttonElement.closeInterval = null;
-    closeCheckout();
-    closeOverlay();
-    if (onSuccess) {
-      onSuccess(message.data);
-    }
+    if (!active || completed) return;
+    completed = true;
+    const popup = tagFrame.checkoutWindow;
+    finish();
+    if (popup && !popup.closed) popup.close();
+    onSuccess?.(message.data);
   };
 
   // Create the button element and add the listeners
