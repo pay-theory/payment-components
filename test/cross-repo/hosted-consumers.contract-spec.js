@@ -56,6 +56,8 @@ describe('Actual producer control replies through actual hosted consumer callbac
     expect(typeof h.socket.send.mock.calls[0][0].encoded.digital_wallet_payload).toBe('string');
   });
   it.each(rows('hosted_checkout'))('$case preserves encoded sessionId in the actual button callback and QR URL builder', async wire => {
+    // The button subscribes to independent payment receipts as well as the ready reply.
+    h.socket.addMessageHandler = vi.fn(() => vi.fn());
     h.socket.send.mockResolvedValue(wire);
     const { result } = renderHook(() => useButton());
     await act(async () => { await h.connections[0](); });

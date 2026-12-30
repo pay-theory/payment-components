@@ -1,6 +1,6 @@
 {
   "revision": "c20b7e3c080a286c4557aca753ece9dd1bba94f1",
-  "measurement": "Original source Istanbul, all src/**/*.ts and src/**/*.js; immutable original206-test suite before plan implementation. No source exclusions. Rebased after merging origin/premain (60b8d736): the seven src files premain changed were re-measured with the same #459 test-file set (now including premain test/sdk-bug-fixes.web-test.js; 213 tests) under this configuration; all other file entries are unchanged. PRD-1249 (payment-components #465): pay-theory-hosted-field-transactional/index.ts and field-set/actions.ts re-measured with the same #459 test-file set (213 tests); all other file entries are unchanged. PRD-1023 re-measured src/common/format.ts and src/paytheory-sdk.ts with the same 213-test set. All other file counters and hashes are unchanged. PRD-1114: re-measured changed SDK sources and the support reference helper with the same 213-test set. No prior covered counts lost in the full suite. PRD-1114: re-measured the single error code and wallet key changes with the same 213-test set. No prior covered counts lost in the full suite. PRD-1114 re-measured the reply deadlines in common/message.ts and common/network.ts with the same 19 baseline files (214 tests). The 527-test suite retained all previous coverage counts.",
+  "measurement": "Original source Istanbul, all src/**/*.ts and src/**/*.js; immutable original206-test suite before plan implementation. No source exclusions. Rebased after merging origin/premain (60b8d736): the seven src files premain changed were re-measured with the same #459 test-file set (now including premain test/sdk-bug-fixes.web-test.js; 213 tests) under this configuration; all other file entries are unchanged. PRD-1249 (payment-components #465): pay-theory-hosted-field-transactional/index.ts and field-set/actions.ts re-measured with the same #459 test-file set (213 tests); all other file entries are unchanged. PRD-1023 re-measured src/common/format.ts and src/paytheory-sdk.ts with the same 213-test set. All other file counters and hashes are unchanged. PRD-1114: re-measured changed SDK sources and the support reference helper with the same 213-test set. No prior covered counts lost in the full suite. PRD-1114: re-measured the single error code and wallet key changes with the same 213-test set. No prior covered counts lost in the full suite. PRD-1114 re-measured the reply deadlines in common/message.ts and common/network.ts with the same 19 baseline files (214 tests). The 527-test suite retained all previous coverage counts. IO-466 measured common/message.ts, components/pay-theory-checkout-button/index.ts and field-set/payment-button.ts at 0182fafe3 with the 534-test suite. All previous covered counts increased for these files.",
   "files": {
     "src/index.ts": {
       "sourceSha256": "a2e49573eacad79c5acaa4e958bf50d411f1760b7b83edae99858c74f5a83544",
@@ -206,31 +206,31 @@
       }
     },
     "src/common/message.ts": {
-      "sourceSha256": "3f2a7977d665d5e89013bcf34fef89761b3c9b575a02b92d176c71feb4b7c574",
+      "sourceSha256": "e609116c9cac011edbce61201f02f36cb41bc7ca57c143677e9ccad516e1e9e6",
       "metrics": {
         "lines": {
-          "total": 137,
-          "covered": 104,
+          "total": 139,
+          "covered": 131,
           "skipped": 0,
-          "pct": 75.91
+          "pct": 94.24
         },
         "functions": {
           "total": 45,
-          "covered": 28,
+          "covered": 39,
           "skipped": 0,
-          "pct": 62.22
+          "pct": 86.66
         },
         "statements": {
-          "total": 139,
-          "covered": 104,
+          "total": 143,
+          "covered": 133,
           "skipped": 0,
-          "pct": 74.82
+          "pct": 93
         },
         "branches": {
-          "total": 76,
-          "covered": 44,
+          "total": 84,
+          "covered": 71,
           "skipped": 0,
-          "pct": 57.89
+          "pct": 84.52
         }
       }
     },
@@ -960,31 +960,31 @@
       }
     },
     "src/components/pay-theory-checkout-button/index.ts": {
-      "sourceSha256": "34a120bbc5270be1502aaeb956773b90cc87dedd5ae4c01a6c095e234b41c611",
+      "sourceSha256": "72ed4ac718035903767886b429c8593896729d1edef320e4c3b1e23450b12054",
       "metrics": {
         "lines": {
-          "total": 33,
-          "covered": 26,
+          "total": 47,
+          "covered": 46,
           "skipped": 0,
-          "pct": 78.78
+          "pct": 97.87
         },
         "functions": {
-          "total": 17,
-          "covered": 10,
+          "total": 23,
+          "covered": 22,
           "skipped": 0,
-          "pct": 58.82
+          "pct": 95.65
         },
         "statements": {
-          "total": 39,
-          "covered": 31,
+          "total": 56,
+          "covered": 55,
           "skipped": 0,
-          "pct": 79.48
+          "pct": 98.21
         },
         "branches": {
-          "total": 12,
-          "covered": 6,
+          "total": 21,
+          "covered": 14,
           "skipped": 0,
-          "pct": 50
+          "pct": 66.66
         }
       }
     },
@@ -1163,31 +1163,31 @@
       }
     },
     "src/field-set/payment-button.ts": {
-      "sourceSha256": "af351d5d95d83daacfe0e059c746043a872a5d8d98666a2a35776bd5b3f58aa9",
+      "sourceSha256": "d36e1fa57b182570f617fde0453a4b85f14c9939f273d99cae0ff478969aab01",
       "metrics": {
         "lines": {
-          "total": 105,
-          "covered": 85,
+          "total": 121,
+          "covered": 114,
           "skipped": 0,
-          "pct": 80.95
+          "pct": 94.21
         },
         "functions": {
           "total": 14,
-          "covered": 9,
+          "covered": 12,
           "skipped": 0,
-          "pct": 64.28
+          "pct": 85.71
         },
         "statements": {
-          "total": 110,
-          "covered": 86,
+          "total": 131,
+          "covered": 119,
           "skipped": 0,
-          "pct": 78.18
+          "pct": 90.83
         },
         "branches": {
-          "total": 50,
-          "covered": 24,
+          "total": 66,
+          "covered": 43,
           "skipped": 0,
-          "pct": 48
+          "pct": 65.15
         }
       }
     },
