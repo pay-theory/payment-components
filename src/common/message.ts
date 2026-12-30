@@ -1,3 +1,4 @@
+import { supportReference } from './support-reference';
 import { hostedCheckoutEndpoint, hostedFieldsEndpoint } from './network';
 import { ElementTypes } from './data';
 import { ErrorType, ResponseMessageTypes } from './sdk-runtime-values';
@@ -58,8 +59,10 @@ const generateWindowListener = (validTarget: validTargetFunc, handleMessage: han
 const generateiFrameWindowListener = (
   validTarget: validTargetFunc,
   handleMessage: handleMessageFunc,
+  source?: () => Window | undefined,
 ) => {
   return (event: MessageEvent) => {
+    if (source && (!event.source || event.source !== source())) return;
     if (event.origin === hostedFieldsEndpoint) {
       const newEvent: PayTheoryEvent = event as PayTheoryEvent;
       newEvent.payTheory = true;
@@ -71,8 +74,10 @@ const generateiFrameWindowListener = (
 const generateCheckoutWindowListener = (
   validTarget: validTargetFunc,
   handleMessage: handleMessageFunc,
+  source?: () => Window | undefined,
 ) => {
   return (event: MessageEvent) => {
+    if (source && (!event.source || event.source !== source())) return;
     if (event.origin === hostedCheckoutEndpoint) {
       const newEvent: PayTheoryEvent = event as PayTheoryEvent;
       newEvent.payTheory = true;
@@ -92,8 +97,9 @@ export const handleMessage = (validTarget: validTargetFunc, handleMessage: handl
 export const handleHostedFieldMessage = (
   validTarget: validTargetFunc,
   handleMessage: handleMessageFunc,
+  source?: () => Window | undefined,
 ) => {
-  const func = generateiFrameWindowListener(validTarget, handleMessage);
+  const func = generateiFrameWindowListener(validTarget, handleMessage, source);
   window.addEventListener('message', func);
   return () => {
     window.removeEventListener('message', func);
@@ -103,8 +109,9 @@ export const handleHostedFieldMessage = (
 export const handleCheckoutMessage = (
   validTarget: validTargetFunc,
   handleMessage: handleMessageFunc,
+  source?: () => Window | undefined,
 ) => {
-  const func = generateCheckoutWindowListener(validTarget, handleMessage);
+  const func = generateCheckoutWindowListener(validTarget, handleMessage, source);
   window.addEventListener('message', func);
   return () => {
     window.removeEventListener('message', func);
@@ -118,15 +125,30 @@ export interface AsyncMessage {
 }
 
 export const sendAsyncPostMessage = <T>(message: AsyncMessage, iframe: HTMLIFrameElement) =>
-  new Promise<T>(resolve => {
-    // Opening a new message channel, so we can await the response from the hosted field
+  new Promise<T>((resolve, reject) => {
     const channel = new MessageChannel();
-
-    channel.port1.onmessage = ({ data }) => {
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const close = () => {
+      clearTimeout(timeout);
+      channel.port1.onmessage = null;
       channel.port1.close();
+    };
+    if (message.type === 'pt-static:payment-detail' || message.type === 'pt-static:confirm') {
+      timeout = setTimeout(() => {
+        close();
+        reject(new Error('SOCKET_ERROR: Payment outcome could not be confirmed.'));
+      }, 55_000);
+    }
+    channel.port1.onmessage = ({ data }) => {
+      close();
       resolve(data);
     };
-    iframe.contentWindow.postMessage(message, hostedFieldsEndpoint, [channel.port2]);
+    try {
+      iframe.contentWindow.postMessage(message, hostedFieldsEndpoint, [channel.port2]);
+    } catch (error) {
+      close();
+      reject(error);
+    }
   });
 
 export const errorTypeMessage = (message: { type: unknown }) =>
@@ -222,17 +244,20 @@ export const postMessageToHostedField = (id: string, message: object, channel?: 
   }
 };
 
-export const handleError = (error: string): ErrorResponse => {
+export const handleError = (error: string, errorId?: string): ErrorResponse => {
+  const reference = supportReference(errorId);
   window.postMessage(
     {
       type: 'pt:error',
       error,
+      ...reference,
     },
     window.location.origin,
   );
   return {
     type: ResponseMessageTypes.ERROR,
     error,
+    ...reference,
   };
 };
 

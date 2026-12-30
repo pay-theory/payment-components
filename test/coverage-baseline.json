@@ -1,6 +1,6 @@
 {
   "revision": "c20b7e3c080a286c4557aca753ece9dd1bba94f1",
-  "measurement": "Original source Istanbul, all src/**/*.ts and src/**/*.js; immutable original206-test suite before plan implementation. No source exclusions. Rebased after merging origin/premain (60b8d736): the seven src files premain changed were re-measured with the same #459 test-file set (now including premain test/sdk-bug-fixes.web-test.js; 213 tests) under this configuration; all other file entries are unchanged. PRD-1249 (payment-components #465): pay-theory-hosted-field-transactional/index.ts and field-set/actions.ts re-measured with the same #459 test-file set (213 tests); all other file entries are unchanged.",
+  "measurement": "Original source Istanbul, all src/**/*.ts and src/**/*.js; immutable original206-test suite before plan implementation. No source exclusions. Rebased after merging origin/premain (60b8d736): the seven src files premain changed were re-measured with the same #459 test-file set (now including premain test/sdk-bug-fixes.web-test.js; 213 tests) under this configuration; all other file entries are unchanged. PRD-1249 (payment-components #465): pay-theory-hosted-field-transactional/index.ts and field-set/actions.ts re-measured with the same #459 test-file set (213 tests); all other file entries are unchanged. PRD-1023 re-measured src/common/format.ts and src/paytheory-sdk.ts with the same 213-test set. All other file counters and hashes are unchanged. PRD-1114: re-measured changed SDK sources and the support reference helper with the same 213-test set. No prior covered counts lost in the full suite. PRD-1114: re-measured the single error code and wallet key changes with the same 213-test set. No prior covered counts lost in the full suite. PRD-1114 re-measured the reply deadlines in common/message.ts and common/network.ts with the same 19 baseline files (214 tests). The 527-test suite retained all previous coverage counts. IO-466 measured common/message.ts, components/pay-theory-checkout-button/index.ts and field-set/payment-button.ts at 0182fafe3 with the 534-test suite. All previous covered counts increased for these files.",
   "files": {
     "src/index.ts": {
       "sourceSha256": "a2e49573eacad79c5acaa4e958bf50d411f1760b7b83edae99858c74f5a83544",
@@ -32,31 +32,31 @@
       }
     },
     "src/paytheory-sdk.ts": {
-      "sourceSha256": "250c5d71f2a5de0fc2a0d7e466dc1249f354a5b5ea33f71f69baa759164897a5",
+      "sourceSha256": "5f04fc0aa01e27a7034b16822c00fbf1a6046b498d71150c0ca375a59cf34bcb",
       "metrics": {
         "lines": {
           "total": 0,
           "covered": 0,
           "skipped": 0,
-          "pct": 100
+          "pct": 0
         },
         "functions": {
           "total": 0,
           "covered": 0,
           "skipped": 0,
-          "pct": 100
+          "pct": 0
         },
         "statements": {
           "total": 0,
           "covered": 0,
           "skipped": 0,
-          "pct": 100
+          "pct": 0
         },
         "branches": {
           "total": 0,
           "covered": 0,
           "skipped": 0,
-          "pct": 100
+          "pct": 0
         }
       }
     },
@@ -148,31 +148,31 @@
       }
     },
     "src/common/format.ts": {
-      "sourceSha256": "b4f00dae603a643f441f78b5e8b8c48edb55620f698f8f786b0c830580569117",
+      "sourceSha256": "c40cbc62d110cbc067d18109e9a785e1f0d2ee88738042135042ff989615ed29",
       "metrics": {
         "lines": {
-          "total": 53,
-          "covered": 53,
+          "total": 61,
+          "covered": 61,
           "skipped": 0,
           "pct": 100
         },
         "functions": {
-          "total": 12,
-          "covered": 12,
+          "total": 14,
+          "covered": 14,
           "skipped": 0,
           "pct": 100
         },
         "statements": {
-          "total": 53,
-          "covered": 53,
+          "total": 64,
+          "covered": 62,
           "skipped": 0,
-          "pct": 100
+          "pct": 96.87
         },
         "branches": {
-          "total": 34,
-          "covered": 34,
+          "total": 50,
+          "covered": 44,
           "skipped": 0,
-          "pct": 100
+          "pct": 88
         }
       }
     },
@@ -206,31 +206,31 @@
       }
     },
     "src/common/message.ts": {
-      "sourceSha256": "9d1ecb1ed010dae65a9298774e421b008bfdb1085fb56f6d7560c37e9da4d1f8",
+      "sourceSha256": "e609116c9cac011edbce61201f02f36cb41bc7ca57c143677e9ccad516e1e9e6",
       "metrics": {
         "lines": {
-          "total": 125,
-          "covered": 103,
+          "total": 139,
+          "covered": 131,
           "skipped": 0,
-          "pct": 82.4
+          "pct": 94.24
         },
         "functions": {
-          "total": 43,
-          "covered": 28,
+          "total": 45,
+          "covered": 39,
           "skipped": 0,
-          "pct": 65.11
+          "pct": 86.66
         },
         "statements": {
-          "total": 127,
-          "covered": 103,
+          "total": 143,
+          "covered": 133,
           "skipped": 0,
-          "pct": 81.1
+          "pct": 93
         },
         "branches": {
-          "total": 72,
-          "covered": 44,
+          "total": 84,
+          "covered": 71,
           "skipped": 0,
-          "pct": 61.11
+          "pct": 84.52
         }
       }
     },
@@ -264,25 +264,25 @@
       }
     },
     "src/common/network.ts": {
-      "sourceSha256": "8fedcaf03f86ea6969fbf14b434f421eac7ac1729cef96de66d6ad81681cc6b1",
+      "sourceSha256": "ba03a32bf3d4dae85e4c8b797ca5980a3dd093e4cc96fca15be384b5d5772137",
       "metrics": {
         "lines": {
-          "total": 59,
+          "total": 64,
           "covered": 44,
           "skipped": 0,
-          "pct": 74.57
+          "pct": 68.75
         },
         "functions": {
-          "total": 17,
+          "total": 18,
           "covered": 9,
           "skipped": 0,
-          "pct": 52.94
+          "pct": 50
         },
         "statements": {
-          "total": 62,
+          "total": 67,
           "covered": 47,
           "skipped": 0,
-          "pct": 75.8
+          "pct": 70.14
         },
         "branches": {
           "total": 18,
@@ -351,7 +351,7 @@
       }
     },
     "src/common/sdk-runtime-values.ts": {
-      "sourceSha256": "ade6f80931694eba0c2da7f3ea3dcde5c9eb6ec6bf6be76d17a4a4cb35382d1f",
+      "sourceSha256": "388703847a510180f64caa6292456dfefd43a76620e12f8cbededb8113409ba3",
       "metrics": {
         "lines": {
           "total": 4,
@@ -960,31 +960,31 @@
       }
     },
     "src/components/pay-theory-checkout-button/index.ts": {
-      "sourceSha256": "34a120bbc5270be1502aaeb956773b90cc87dedd5ae4c01a6c095e234b41c611",
+      "sourceSha256": "72ed4ac718035903767886b429c8593896729d1edef320e4c3b1e23450b12054",
       "metrics": {
         "lines": {
-          "total": 33,
-          "covered": 26,
+          "total": 47,
+          "covered": 46,
           "skipped": 0,
-          "pct": 78.78
+          "pct": 97.87
         },
         "functions": {
-          "total": 17,
-          "covered": 10,
+          "total": 23,
+          "covered": 22,
           "skipped": 0,
-          "pct": 58.82
+          "pct": 95.65
         },
         "statements": {
-          "total": 39,
-          "covered": 31,
+          "total": 56,
+          "covered": 55,
           "skipped": 0,
-          "pct": 79.48
+          "pct": 98.21
         },
         "branches": {
-          "total": 12,
-          "covered": 6,
+          "total": 21,
+          "covered": 14,
           "skipped": 0,
-          "pct": 50
+          "pct": 66.66
         }
       }
     },
@@ -1105,7 +1105,7 @@
       }
     },
     "src/field-set/actions.ts": {
-      "sourceSha256": "6b00af6ef696eaac983fadfefb62988405f7c2a6e69821081701d47839e125aa",
+      "sourceSha256": "6ee6990b167caffd09b981992099bd6677a93cbe64dcd80197d1f24693c03972",
       "metrics": {
         "lines": {
           "total": 148,
@@ -1126,15 +1126,15 @@
           "pct": 88.46
         },
         "branches": {
-          "total": 96,
-          "covered": 77,
+          "total": 98,
+          "covered": 78,
           "skipped": 0,
-          "pct": 80.2
+          "pct": 79.59
         }
       }
     },
     "src/field-set/handler.ts": {
-      "sourceSha256": "90e0756d373c11c6e29ff853ff43de69384ccdbf9a99811957b9277cb2b78a07",
+      "sourceSha256": "a09ee1b0264980de94f42317c0eb7e7eff95ad5e5aa3bbc622e02eb8187ba568",
       "metrics": {
         "lines": {
           "total": 45,
@@ -1163,31 +1163,31 @@
       }
     },
     "src/field-set/payment-button.ts": {
-      "sourceSha256": "af351d5d95d83daacfe0e059c746043a872a5d8d98666a2a35776bd5b3f58aa9",
+      "sourceSha256": "d36e1fa57b182570f617fde0453a4b85f14c9939f273d99cae0ff478969aab01",
       "metrics": {
         "lines": {
-          "total": 105,
-          "covered": 85,
+          "total": 121,
+          "covered": 114,
           "skipped": 0,
-          "pct": 80.95
+          "pct": 94.21
         },
         "functions": {
           "total": 14,
-          "covered": 9,
+          "covered": 12,
           "skipped": 0,
-          "pct": 64.28
+          "pct": 85.71
         },
         "statements": {
-          "total": 110,
-          "covered": 86,
+          "total": 131,
+          "covered": 119,
           "skipped": 0,
-          "pct": 78.18
+          "pct": 90.83
         },
         "branches": {
-          "total": 50,
-          "covered": 24,
+          "total": 66,
+          "covered": 43,
           "skipped": 0,
-          "pct": 48
+          "pct": 65.15
         }
       }
     },
@@ -1395,31 +1395,31 @@
       }
     },
     "src/messenger/pay-theory-messenger.ts": {
-      "sourceSha256": "05101475800144d158ae9495ae332e9b540e375936dbac115518a0ad95c3f011",
+      "sourceSha256": "a473cfc3f35d7a7b8f6ea010b997041783735905db3737c0f825bf99a78ac7f9",
       "metrics": {
         "lines": {
-          "total": 312,
-          "covered": 234,
+          "total": 315,
+          "covered": 238,
           "skipped": 0,
-          "pct": 75
+          "pct": 75.55
         },
         "functions": {
           "total": 49,
-          "covered": 37,
+          "covered": 38,
           "skipped": 0,
-          "pct": 75.51
+          "pct": 77.55
         },
         "statements": {
-          "total": 318,
-          "covered": 235,
+          "total": 321,
+          "covered": 239,
           "skipped": 0,
-          "pct": 73.89
+          "pct": 74.45
         },
         "branches": {
-          "total": 178,
-          "covered": 100,
+          "total": 182,
+          "covered": 103,
           "skipped": 0,
-          "pct": 56.17
+          "pct": 56.59
         }
       }
     },
@@ -1482,7 +1482,7 @@
       }
     },
     "src/messenger/types.ts": {
-      "sourceSha256": "d03ec9d39033c3d59b3a7bbcffb5c839f8139ac83bfd9c0af3c4714c75ec81db",
+      "sourceSha256": "b7998c662971cab1ebf6097ae06e720453277cc96df90e4c3fb721bb0d422cf2",
       "metrics": {
         "lines": {
           "total": 0,
@@ -1509,32 +1509,61 @@
           "pct": 0
         }
       }
+    },
+    "src/common/support-reference.ts": {
+      "sourceSha256": "2ca970b6bcef1df7167302ddb10b1286ce4c716e5190455d21c7ad6794a584d3",
+      "metrics": {
+        "lines": {
+          "total": 1,
+          "covered": 1,
+          "skipped": 0,
+          "pct": 100
+        },
+        "functions": {
+          "total": 1,
+          "covered": 1,
+          "skipped": 0,
+          "pct": 100
+        },
+        "statements": {
+          "total": 1,
+          "covered": 1,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 4,
+          "covered": 2,
+          "skipped": 0,
+          "pct": 50
+        }
+      }
     }
   },
   "total": {
     "lines": {
-      "total": 2534,
-      "covered": 1244,
+      "total": 2541,
+      "covered": 1247,
       "skipped": 0,
-      "pct": 49.09
+      "pct": 49.07
     },
     "statements": {
-      "total": 2644,
-      "covered": 1273,
+      "total": 2654,
+      "covered": 1277,
       "skipped": 0,
-      "pct": 48.15
+      "pct": 48.11
     },
     "functions": {
-      "total": 534,
-      "covered": 212,
+      "total": 535,
+      "covered": 213,
       "skipped": 0,
-      "pct": 39.7
+      "pct": 39.81
     },
     "branches": {
-      "total": 1412,
-      "covered": 526,
+      "total": 1428,
+      "covered": 528,
       "skipped": 0,
-      "pct": 37.25
+      "pct": 36.97
     },
     "branchesTrue": {
       "total": 0,

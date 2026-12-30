@@ -140,6 +140,7 @@ describe('public messenger through real SDK initialization and MessageChannel', 
         walletType,
         amount: 100,
         digitalWalletPayload: walletToken,
+        idempotencyKey: 'wallet-example',
         accountCode: 'account',
         additionalPurchaseData: { tax: 5 },
         billingAddress: { postal_code: '12345' },
@@ -164,6 +165,7 @@ describe('public messenger through real SDK initialization and MessageChannel', 
         wallet_type: walletType,
         amount: 100,
         digital_wallet_payload: walletToken,
+        idempotency_key: 'wallet-example',
         account_code: 'account',
         additional_purchase_data: { tax: 5 },
         billing_address: { postal_code: '12345' },
@@ -326,6 +328,47 @@ describe('public messenger through real SDK initialization and MessageChannel', 
       success: false,
       error: 'Unexpected response format',
     });
+  });
+  for (const reason of ['Message timeout: wallet', 'Channel disconnected']) {
+    it(`holds the payment after ${reason} without replaying`, async () => {
+      await sdk.initialize();
+      const send = sinon.stub(sdk.channel, 'sendMessage').rejects(new Error(reason));
+      const result = await sdk.processWalletTransaction({
+        amount: 100,
+        digitalWalletPayload: 'synthetic',
+        walletType: 'PAZE',
+        idempotencyKey: 'original',
+      });
+      expect(result.type).to.equal('ERROR');
+      expect(result.receipt_state).to.equal('OUTCOME_UNKNOWN');
+      expect(send.calledOnce).to.equal(true);
+      expect(send.firstCall.args[0]).to.equal(types.PT_MESSENGER_WALLET_TRANSACTION);
+    });
+  }
+
+  it('preserves keyed wallet payment uncertainty with a single server code', async () => {
+    await sdk.initialize();
+    const previous = responder;
+    const failure = {
+      error: 'SYSTEM_ERROR: Unable to complete payment request.',
+      error_id: 'ab'.repeat(16),
+      receipt_state: 'OUTCOME_UNKNOWN',
+      transaction_id: 'txn-original',
+    };
+    responder = message =>
+      message.type === types.PT_MESSENGER_WALLET_TRANSACTION
+        ? { type: types.PT_MESSENGER_SOCKET_ERROR, body: failure }
+        : previous(message);
+    const result = await sdk.processWalletTransaction({
+      amount: 100,
+      digitalWalletPayload: 'synthetic',
+      walletType: 'PAZE',
+      idempotencyKey: 'key-one',
+    });
+    expect(result).to.deep.equal({ type: 'ERROR', ...failure });
+    expect(
+      commands.filter(command => command.type === types.PT_MESSENGER_WALLET_TRANSACTION),
+    ).to.have.length(1);
   });
   it('reports wallet socket errors once, refreshes credentials, and never resubmits a charge automatically', async () => {
     await sdk.initialize();

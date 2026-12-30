@@ -52,6 +52,7 @@ export type ErrorType =
   | 'ACTION_COMPLETE'
   | 'ACTION_IN_PROGRESS'
   | 'TRANSACTING_FIELD_ERROR'
+  | 'SYSTEM_ERROR'
   | 'SOCKET_ERROR'
   | 'NOT_READY';
 
@@ -150,8 +151,16 @@ export interface TokenizedPaymentMethodObject {
 
 /** SDK error response. The `error` string may begin with an {@link ErrorType}. */
 export interface ErrorResponse {
+  /** Opaque server support reference. Never use as an idempotency key. */
+  error_id?: string;
   type: 'ERROR';
   error: string;
+  /** A keyed payment is unresolved. Keep the original idempotency key for any retry. */
+  receipt_state?: 'IN_PROGRESS' | 'OUTCOME_UNKNOWN';
+  /** Original sale ID, when supplied with an unresolved sale receipt. */
+  transaction_id?: string;
+  /** Original authorization ID, when supplied instead of a sale ID. */
+  authorization_id?: string;
 }
 
 /** Response returned after hosted payment fields are ready. */
@@ -649,6 +658,7 @@ export type WalletType = 'APPLE_PAY' | 'GOOGLE_PAY' | 'PAZE';
 
 /** Wallet transaction request accepted by `PayTheoryMessenger`. */
 export interface WalletTransactionPayload {
+  idempotencyKey?: string;
   /** Amount in integer cents. */
   amount: number;
   /** Provider-issued payload; its schema is owned by the selected wallet provider. */
@@ -672,12 +682,16 @@ export interface WalletTransactionPayload {
 
 /** Result returned while initializing a Messenger connection. */
 export interface MessengerResponse {
+  /** Opaque server support reference. Never use as an idempotency key. */
+  error_id?: string;
   success: boolean;
   error?: string;
 }
 
 /** Apple Pay merchant-validation body returned by the Messenger frame. */
 export interface ApplePayMerchantValidationBody {
+  /** Opaque server support reference. Never use as an idempotency key. */
+  error_id?: string;
   success: boolean;
   session?: unknown;
   error?: string;

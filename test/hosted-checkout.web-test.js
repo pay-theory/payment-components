@@ -67,11 +67,20 @@ describe('Hosted checkout button popup and callbacks', () => {
   let popup;
   let openPopup;
   let onSuccess;
+  let onCancel;
   let onError;
   let onReady;
 
-  const dispatch = (origin, message) => {
-    window.dispatchEvent(new MessageEvent('message', { origin, data: message }));
+  const dispatch = (
+    origin,
+    message,
+    source = origin === common.hostedFieldsEndpoint
+      ? button.querySelector('iframe').contentWindow
+      : popup,
+  ) => {
+    const event = new MessageEvent('message', { origin, data: message });
+    Object.defineProperty(event, 'source', { value: source });
+    window.dispatchEvent(event);
   };
 
   beforeEach(async () => {
@@ -85,6 +94,7 @@ describe('Hosted checkout button popup and callbacks', () => {
     popup = { focus: sandbox.spy(), close: sandbox.spy(), closed: false };
     openPopup = sandbox.stub(window, 'open').returns(popup);
     onSuccess = sandbox.spy();
+    onCancel = sandbox.spy();
     onError = sandbox.spy();
     onReady = sandbox.spy();
     container = document.createElement('div');
@@ -95,6 +105,7 @@ describe('Hosted checkout button popup and callbacks', () => {
       apiKey: 'synthetic-api-key',
       checkoutDetails: { amount: 100, paymentName: 'Synthetic checkout' },
       onSuccess,
+      onCancel,
       onError,
       onReady,
     });
@@ -114,6 +125,66 @@ describe('Hosted checkout button popup and callbacks', () => {
   const clickButton = () => {
     dispatch(common.hostedFieldsEndpoint, { type: 'pt-static:button-click' });
   };
+
+  const serverReceipt = {
+    type: 'pt-static:button-success',
+    sessionId,
+    receipt: { receipt_number: 'test' },
+  };
+  const submit = () => dispatch(checkoutOrigin, { type: 'pt-checkout:submission', pending: true });
+
+  it('waits for the server when the window closes after Pay', () => {
+    const clock = sandbox.useFakeTimers();
+    clickButton();
+    submit();
+    popup.closed = true;
+    clock.tick(501);
+    expect(onCancel.called).to.be.false;
+    dispatch(common.hostedFieldsEndpoint, serverReceipt);
+    dispatch(common.hostedFieldsEndpoint, serverReceipt);
+    clock.tick(60000);
+    expect(onSuccess.calledOnceWithExactly(serverReceipt.receipt)).to.be.true;
+    expect(onError.called || onCancel.called).to.be.false;
+  });
+
+  it('never reports cancellation or allows a second checkout if both answers are lost', () => {
+    const clock = sandbox.useFakeTimers();
+    clickButton();
+    submit();
+    dispatch(common.hostedFieldsEndpoint, { type: 'pt-overlay:cancel' });
+    clock.tick(56000);
+    clickButton();
+    expect(openPopup.calledOnce).to.be.true;
+    expect(onError.calledOnce).to.be.true;
+    expect(onCancel.called || onSuccess.called).to.be.false;
+  });
+
+  it('ignores receipts for another session or iframe and emits success only once', () => {
+    clickButton();
+    dispatch(common.hostedFieldsEndpoint, { ...serverReceipt, sessionId: 'different' });
+    dispatch(common.hostedFieldsEndpoint, serverReceipt, window);
+    dispatch(checkoutOrigin, { type: 'pt-checkout:complete', data: {} }, window);
+    expect(onSuccess.called).to.be.false;
+    dispatch(checkoutOrigin, { type: 'pt-checkout:complete', data: serverReceipt.receipt });
+    dispatch(common.hostedFieldsEndpoint, serverReceipt);
+    expect(onSuccess.calledOnce).to.be.true;
+  });
+
+  for (const declined of [true, false]) {
+    it('cancels once on an unpaid close, declined=' + declined, () => {
+      const clock = sandbox.useFakeTimers();
+      clickButton();
+      if (declined) {
+        submit();
+        dispatch(checkoutOrigin, { type: 'pt-checkout:submission', pending: false });
+      }
+      popup.closed = true;
+      clock.tick(1000);
+      expect(onCancel.calledOnce).to.be.true;
+      dispatch(common.hostedFieldsEndpoint, serverReceipt);
+      expect(onSuccess.called).to.be.false;
+    });
+  }
 
   it('opens /hosted on the shared checkout host with the ready session ID', () => {
     expect(common.hostedCheckoutEndpoint).to.equal(checkoutOrigin);
@@ -137,6 +208,7 @@ describe('Hosted checkout button popup and callbacks', () => {
   });
 
   it('delivers checkout barcode messages to the button barcode handler', () => {
+    clickButton();
     const data = { reference: 'synthetic-barcode' };
     dispatch(checkoutOrigin, { type: 'pt-checkout:barcode-received', data });
 
@@ -145,6 +217,7 @@ describe('Hosted checkout button popup and callbacks', () => {
   });
 
   it('accepts stringified checkout messages through the same origin gate', () => {
+    clickButton();
     const data = { reference: 'synthetic-completion' };
     dispatch(checkoutOrigin, JSON.stringify({ type: 'pt-checkout:complete', data }));
 
@@ -152,6 +225,7 @@ describe('Hosted checkout button popup and callbacks', () => {
   });
 
   it('delivers errors from the checkout host to the configured handler', () => {
+    clickButton();
     const message = { type: 'pt-checkout:error', error: 'synthetic-checkout-error' };
     dispatch(checkoutOrigin, message);
 

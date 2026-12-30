@@ -93,7 +93,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: pay-theory/secure-tags-lib
-          ref: a32d41f7ed59886aa5253495a2d57ce8136bfb8c
+          ref: 7df052f3ce1782dca0f7d57d953e7ba8e4ee0d38
           token: ${{ secrets.COVERAGE_REPOS_TOKEN }}
           path: secure-tags-lib
           persist-credentials: false
@@ -101,7 +101,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: pay-theory/tags-secure-socket
-          ref: 2c0c56cce7e3504eabdf6e42789cd78aa5e8fd50
+          ref: b54b7374767d1aec246a321791c0199caf96d94e
           token: ${{ secrets.COVERAGE_REPOS_TOKEN }}
           path: socket
           persist-credentials: false
@@ -109,7 +109,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: pay-theory/amaze
-          ref: 56dfadc1d7e30a802e6b68dc5e847472c4325591
+          ref: 1771a8245ae165a77cb6985dd373ffba92e12463
           token: ${{ secrets.COVERAGE_REPOS_TOKEN }}
           path: amaze
           persist-credentials: false
@@ -117,7 +117,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: pay-theory/processors
-          ref: a311e74afb425e75ff26b82e6746aa7f9c7ad7e2
+          ref: 6517ef8c9ef93c3a9cd874696b74034c7e378b09
           token: ${{ secrets.COVERAGE_REPOS_TOKEN }}
           path: processors
           persist-credentials: false
@@ -125,7 +125,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: pay-theory/rate-limit
-          ref: b532150e26a546d474479f9aff7cea9a7c019189
+          ref: 3c734084e4ba45886af4934cfb003b32acdf84a2
           token: ${{ secrets.COVERAGE_REPOS_TOKEN }}
           path: rate-limit
           persist-credentials: false

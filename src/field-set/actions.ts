@@ -54,7 +54,10 @@ const reconnectIfDisconnected = async (
     result = await iframe.resetToken();
   }
   if (result.type === ResponseMessageTypes.ERROR && !iframe.connected) {
-    return common.handleTypedError(ErrorType.SOCKET_ERROR, result.error);
+    return common.handleError(
+      /^[A-Z][A-Z0-9_]*:/.test(result.error) ? result.error : `SOCKET_ERROR: ${result.error}`,
+      result.error_id,
+    );
   }
   return null;
 };

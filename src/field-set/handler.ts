@@ -66,6 +66,7 @@ export const stateUpdater = (message: {
 };
 
 export const hostedErrorHandler = (message: {
+  error_id?: string;
   type: string;
   error: string;
   field: ElementTypes;
@@ -113,5 +114,5 @@ export const hostedErrorHandler = (message: {
   }
 
   // Do not throw an error if the error is a session expired error
-  if (socketErrorCode !== 'SESSION_EXPIRED') common.handleError(message.error);
+  if (socketErrorCode !== 'SESSION_EXPIRED') common.handleError(message.error, message.error_id);
 };
